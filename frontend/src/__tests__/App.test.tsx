@@ -30,7 +30,7 @@ describe('App Integration', () => {
   it('renders default operational dashboard at / without any public map-test button', () => {
     window.history.pushState({}, '', '/');
     const { queryByText, getByText } = render(<App />);
-    expect(getByText('ระบบติดตามรถรับส่ง')).toBeInTheDocument();
+    expect(getByText('ระบบติดตามรถรับ-ส่ง')).toBeInTheDocument();
     // No public button pointing to map-test on main dashboard
     expect(queryByText(/Map Provider Lab/i)).toBeNull();
   });
@@ -47,7 +47,7 @@ describe('App Integration', () => {
     const { findByText, getByText, queryByText } = render(<App />);
     const backBtn = await findByText(/Back/i, {}, { timeout: 5000 });
     fireEvent.click(backBtn);
-    expect(getByText('ระบบติดตามรถรับส่ง')).toBeInTheDocument();
+    expect(getByText('ระบบติดตามรถรับ-ส่ง')).toBeInTheDocument();
     expect(queryByText(/Map Provider Lab/i)).toBeNull();
   });
 
@@ -63,13 +63,13 @@ describe('App Integration', () => {
     const { findByText, getByText, queryByText } = render(<App />);
     const backBtn = await findByText(/กลับสู่แดชบอร์ด/i, {}, { timeout: 5000 });
     fireEvent.click(backBtn);
-    expect(getByText('ระบบติดตามรถรับส่ง')).toBeInTheDocument();
+    expect(getByText('ระบบติดตามรถรับ-ส่ง')).toBeInTheDocument();
     expect(queryByText(/Route Engine Comparison Lab/i)).toBeNull();
   });
 
   it('renders top brand header, clean full-width map, and daily distance table without Fleet Status clutter', () => {
     const { container } = render(<App />);
-    expect(screen.getByText('ระบบติดตามรถรับส่ง')).toBeInTheDocument();
+    expect(screen.getByText('ระบบติดตามรถรับ-ส่ง')).toBeInTheDocument();
     expect(screen.getByText('ติดตามตำแหน่งและระยะทางแบบเรียลไทม์')).toBeInTheDocument();
     expect(screen.getByText('แผนที่รถรับ-ส่ง')).toBeInTheDocument();
     expect(screen.getByText('Fleet Live Map')).toBeInTheDocument();

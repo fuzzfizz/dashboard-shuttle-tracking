@@ -156,7 +156,7 @@ function OperationalDashboard() {
               <Bus className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xs sm:text-sm md:text-base font-bold tracking-tight text-slate-900 dark:text-white leading-tight">ระบบติดตามรถรับส่ง</h1>
+              <h1 className="text-xs sm:text-sm md:text-base font-bold tracking-tight text-slate-900 dark:text-white leading-tight">ระบบติดตามรถรับ-ส่ง</h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-sans hidden sm:block">
                 ติดตามตำแหน่งและระยะทางแบบเรียลไทม์
               </p>
@@ -319,7 +319,7 @@ function OperationalDashboard() {
                         <Bus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </div>
                       <div>
-                        <h1 className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-tight">ระบบติดตามรถรับส่ง</h1>
+                        <h1 className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-tight">ระบบติดตามรถรับ-ส่ง</h1>
                         <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-sans leading-tight">
                           {selectedVehicleId ? `กำลังติดตาม ${selectedVehicleId}` : `ออนไลน์ ${fleetStats.onlineVehicles} / ${fleetStats.totalVehicles}`}
                         </p>
