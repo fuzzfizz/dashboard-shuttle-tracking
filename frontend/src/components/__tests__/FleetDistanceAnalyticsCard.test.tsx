@@ -55,7 +55,7 @@ describe('FleetDistanceAnalyticsCard', () => {
     expect(screen.getAllByText(/BUS-01/i).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('switches between By Vehicle, 7-Day Trend, and Hourly Activity tabs', () => {
+  it('renders both VehicleComparisonChart and Trend7DayChart side-by-side without HourlyActivityChart', () => {
     render(
       <FleetDistanceAnalyticsCard
         dailyMetrics={mockDailyMetrics}
@@ -64,20 +64,16 @@ describe('FleetDistanceAnalyticsCard', () => {
       />
     );
 
-    // Default tab: By Vehicle
+    // Both panels visible simultaneously by default (Today comparison + 7-day trend)
+    expect(screen.getByText('เปรียบเทียบรายคัน')).toBeInTheDocument();
+    expect(screen.getByText('แนวโน้มระยะทาง')).toBeInTheDocument();
+    expect(screen.getByText('7 วันย้อนหลัง')).toBeInTheDocument();
     expect(screen.getAllByText('BUS-01').length).toBeGreaterThanOrEqual(1);
-
-    // Switch to Week timeframe and click 7-Day Trend tab
-    fireEvent.click(screen.getByRole('button', { name: 'สัปดาห์' }));
-    const trendTabBtn = screen.getByRole('button', { name: /7 วัน/i });
-    fireEvent.click(trendTabBtn);
     expect(screen.getByText(/ปริมาณระยะทางสะสมของกองรถ/i)).toBeInTheDocument();
 
-    // Switch back to Today timeframe and click Hourly Activity tab
-    fireEvent.click(screen.getByRole('button', { name: 'วันนี้' }));
-    const hourlyTabBtn = screen.getByRole('button', { name: /รายชั่วโมง/i });
-    fireEvent.click(hourlyTabBtn);
-    expect(screen.getByText(/แสดงความหนาแน่นการวิ่งตลอดวัน/i)).toBeInTheDocument();
+    // Hourly activity chart is removed
+    expect(screen.queryByText(/กิจกรรมรายชั่วโมง/i)).toBeNull();
+    expect(screen.queryByText(/แสดงความหนาแน่นการวิ่ง/i)).toBeNull();
   });
 
   it('toggles collapse and expand when header toggle is clicked', () => {
@@ -91,10 +87,12 @@ describe('FleetDistanceAnalyticsCard', () => {
 
     const toggleBtn = screen.getByRole('button', { name: /ย่อการ์ด|ขยายการ์ด/i });
     fireEvent.click(toggleBtn);
-    expect(screen.queryByRole('button', { name: /เปรียบเทียบรายคัน/i })).toBeNull();
+    expect(screen.queryByText('เปรียบเทียบรายคัน')).toBeNull();
+    expect(screen.queryByText('แนวโน้มระยะทาง')).toBeNull();
 
     fireEvent.click(toggleBtn);
-    expect(screen.getByRole('button', { name: /เปรียบเทียบรายคัน/i })).toBeInTheDocument();
+    expect(screen.getByText('เปรียบเทียบรายคัน')).toBeInTheDocument();
+    expect(screen.getByText('แนวโน้มระยะทาง')).toBeInTheDocument();
   });
 
   it('renders Vehicle Selector with all options and allows vehicle selection', () => {
@@ -122,15 +120,11 @@ describe('FleetDistanceAnalyticsCard', () => {
     expect(screen.getByRole('option', { name: /BUS-03/i })).toBeInTheDocument();
   });
 
-  it('filters 7-day trend and hourly activity to selected vehicle', () => {
+  it('filters historical trend chart immediately to selected vehicle', () => {
     const mockPastRecords = [
       { vehicle_id: 'BUS-01', date: '2026-11-04', total_distance_km: 20.0, active_minutes: 60 },
       { vehicle_id: 'BUS-02', date: '2026-11-04', total_distance_km: 15.0, active_minutes: 45 },
     ];
-    const mockHourlyMap = {
-      'BUS-01': { 8: 12.0, 17: 8.0 },
-      'BUS-02': { 8: 5.0, 17: 10.0 },
-    };
 
     render(
       <FleetDistanceAnalyticsCard
@@ -138,24 +132,13 @@ describe('FleetDistanceAnalyticsCard', () => {
         vehicles={mockVehicles}
         lastSeenMap={{}}
         past7DayRecords={mockPastRecords}
-        hourlyDistanceMap={mockHourlyMap}
       />
     );
 
     const selector = screen.getByRole('combobox', { name: /เลือกคันรถสำหรับดูกราฟ/i });
     fireEvent.change(selector, { target: { value: 'BUS-01' } });
 
-    // Switch to Week timeframe and click 7-Day Trend tab
-    fireEvent.click(screen.getByRole('button', { name: 'สัปดาห์' }));
-    const trendTabBtn = screen.getByRole('button', { name: /7 วัน/i });
-    fireEvent.click(trendTabBtn);
     expect(screen.getByText(/ปริมาณระยะทางสะสมของ BUS-01/i)).toBeInTheDocument();
-
-    // Switch to Today timeframe and click Hourly Activity tab
-    fireEvent.click(screen.getByRole('button', { name: 'วันนี้' }));
-    const hourlyTabBtn = screen.getByRole('button', { name: /รายชั่วโมง/i });
-    fireEvent.click(hourlyTabBtn);
-    expect(screen.getByText(/แสดงความหนาแน่นการวิ่งของ BUS-01/i)).toBeInTheDocument();
   });
 
   it('highlights the selected vehicle row in VehicleComparisonChart', () => {
@@ -229,7 +212,7 @@ describe('FleetDistanceAnalyticsCard', () => {
       expect(yearBtn).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('dynamically updates Tab 2 label according to active timeframe', () => {
+    it('updates panel timeframe labels according to active timeframe', () => {
       render(
         <FleetDistanceAnalyticsCard
           dailyMetrics={mockDailyMetrics}
@@ -238,23 +221,23 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      // 1. Today: Tab 2 is กิจกรรมรายชั่วโมง
-      expect(screen.getByRole('button', { name: /กิจกรรมรายชั่วโมง/i })).toBeInTheDocument();
+      // 1. Today: Comparison shows วันนี้, Trend defaults to 7 วันย้อนหลัง
+      expect(screen.getByText('7 วันย้อนหลัง')).toBeInTheDocument();
 
-      // 2. Week: Tab 2 is แนวโน้ม 7 วัน
+      // 2. Week: Trend shows 7 วันย้อนหลัง
       fireEvent.click(screen.getByRole('button', { name: 'สัปดาห์' }));
-      expect(screen.getByRole('button', { name: /แนวโน้ม 7 วัน/i })).toBeInTheDocument();
+      expect(screen.getByText('7 วันย้อนหลัง')).toBeInTheDocument();
 
-      // 3. Month: Tab 2 is แนวโน้ม 30 วัน
+      // 3. Month: Trend shows 30 วันย้อนหลัง
       fireEvent.click(screen.getByRole('button', { name: 'เดือน' }));
-      expect(screen.getByRole('button', { name: /แนวโน้ม 30 วัน/i })).toBeInTheDocument();
+      expect(screen.getByText('30 วันย้อนหลัง')).toBeInTheDocument();
 
-      // 4. Year: Tab 2 is แนวโน้ม 12 เดือน
+      // 4. Year: Trend shows 12 เดือนย้อนหลัง
       fireEvent.click(screen.getByRole('button', { name: 'ปี' }));
-      expect(screen.getByRole('button', { name: /แนวโน้ม 12 เดือน/i })).toBeInTheDocument();
+      expect(screen.getByText('12 เดือนย้อนหลัง')).toBeInTheDocument();
     });
 
-    it('preserves active tab state when switching between timeframes', () => {
+    it('keeps both charts rendered when switching between timeframes', () => {
       render(
         <FleetDistanceAnalyticsCard
           dailyMetrics={mockDailyMetrics}
@@ -263,22 +246,13 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      // Click Tab 2 (Hourly Activity under 'today')
-      const hourlyTabBtn = screen.getByRole('button', { name: /กิจกรรมรายชั่วโมง/i });
-      fireEvent.click(hourlyTabBtn);
-      expect(screen.getByText(/แสดงความหนาแน่นการวิ่งตลอดวัน/i)).toBeInTheDocument();
-
-      // Switch to 'week' timeframe - Tab 2 remains active and displays Trend7DayChart
       fireEvent.click(screen.getByRole('button', { name: 'สัปดาห์' }));
+      expect(screen.getByText(/ระยะทางรถแต่ละคัน/i)).toBeInTheDocument();
       expect(screen.getByText(/ปริมาณระยะทางสะสมของกองรถ/i)).toBeInTheDocument();
 
-      // Switch back to 'vehicles' tab (Tab 1)
-      fireEvent.click(screen.getByRole('button', { name: /เปรียบเทียบรายคัน/i }));
-      expect(screen.getByText(/ระยะทางรถแต่ละคัน/i)).toBeInTheDocument();
-
-      // Switch to 'month' timeframe - Tab 1 remains active on vehicle comparison
       fireEvent.click(screen.getByRole('button', { name: 'เดือน' }));
       expect(screen.getByText(/ระยะทางรถแต่ละคัน/i)).toBeInTheDocument();
+      expect(screen.getByText(/ปริมาณระยะทางสะสมของกองรถ/i)).toBeInTheDocument();
     });
 
     it('fetches 30-day records on demand when switching to month and caches the result', async () => {

@@ -2,7 +2,6 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   BarChart3,
   TrendingUp,
-  Clock,
   ChevronDown,
   ChevronUp,
   Bus,
@@ -13,16 +12,12 @@ import { FleetMap } from '../types/telemetry';
 import {
   computeVehicleComparisonForTimeframe,
   computeTimeframeTrendData,
-  computeHourlyActivityData,
   AnalyticsTimeframe,
   DailyRecordItem,
 } from '../services/analyticsCalculator';
 import { fetchTimeframeVehicleMetrics } from '../services/historicalTelemetryService';
 import { VehicleComparisonChart } from './charts/VehicleComparisonChart';
 import { Trend7DayChart } from './charts/Trend7DayChart';
-import { HourlyActivityChart } from './charts/HourlyActivityChart';
-
-export type AnalyticsTab = 'vehicles' | 'trend' | 'trend7d' | 'hourly';
 
 export interface FleetDistanceAnalyticsCardProps {
   dailyMetrics: DailyMetricsMap;
@@ -32,28 +27,16 @@ export interface FleetDistanceAnalyticsCardProps {
   hourlyDistanceMap?: Record<string, Record<number, number>>;
   now?: number;
   className?: string;
-  defaultTab?: AnalyticsTab;
 }
 
 export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProps> = ({
   dailyMetrics,
   vehicles,
   past7DayRecords,
-  hourlyDistanceMap,
   now,
   className,
-  defaultTab = 'vehicles',
 }) => {
-  const [timeframe, setTimeframe] = useState<AnalyticsTimeframe>(() => {
-    if (defaultTab === 'trend7d') return 'week';
-    return 'today';
-  });
-
-  const [activeTab, setActiveTab] = useState<'vehicles' | 'trend'>(() => {
-    if (defaultTab === 'trend7d' || defaultTab === 'hourly') return 'trend';
-    return 'vehicles';
-  });
-
+  const [timeframe, setTimeframe] = useState<AnalyticsTimeframe>('today');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('all');
   const [isVehicleMenuOpen, setIsVehicleMenuOpen] = useState(false);
@@ -129,58 +112,51 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
     [timeframe, dailyMetrics, activeRecords, vehicles, now]
   );
 
+  const trendTimeframe: AnalyticsTimeframe = timeframe === 'today' ? 'week' : timeframe;
+
+  const trendRecords = useMemo(() => {
+    if (trendTimeframe === 'week') {
+      return recordsCache.week ?? past7DayRecords ?? [];
+    }
+    return activeRecords;
+  }, [trendTimeframe, recordsCache, past7DayRecords, activeRecords]);
+
   const trendPoints = useMemo(
     () =>
       computeTimeframeTrendData(
-        timeframe,
+        trendTimeframe,
         dailyMetrics,
-        activeRecords,
+        trendRecords,
         now ? new Date(now) : undefined,
         selectedVehicleId
       ),
-    [timeframe, dailyMetrics, activeRecords, now, selectedVehicleId]
+    [trendTimeframe, dailyMetrics, trendRecords, now, selectedVehicleId]
   );
 
-  const hourlyActivityPoints = useMemo(
-    () =>
-      computeHourlyActivityData(
-        hourlyDistanceMap ?? {},
-        selectedVehicleId,
-        dailyMetrics
-      ),
-    [hourlyDistanceMap, selectedVehicleId, dailyMetrics]
-  );
-
-  const tab2Config = useMemo(() => {
+  const comparisonLabel = useMemo(() => {
     switch (timeframe) {
       case 'today':
-        return {
-          label: 'กิจกรรมรายชั่วโมง',
-          ariaLabel: 'ดูกราฟกิจกรรมรายชั่วโมง',
-          icon: Clock,
-        };
+        return 'วันนี้';
       case 'week':
-        return {
-          label: 'แนวโน้ม 7 วัน',
-          ariaLabel: 'ดูกราฟแนวโน้ม 7 วันย้อนหลัง',
-          icon: TrendingUp,
-        };
+        return '7 วัน';
       case 'month':
-        return {
-          label: 'แนวโน้ม 30 วัน',
-          ariaLabel: 'ดูกราฟแนวโน้ม 30 วันย้อนหลัง',
-          icon: TrendingUp,
-        };
+        return '30 วัน';
       case 'year':
-        return {
-          label: 'แนวโน้ม 12 เดือน',
-          ariaLabel: 'ดูกราฟแนวโน้ม 12 เดือนย้อนหลัง',
-          icon: TrendingUp,
-        };
+        return '12 เดือน';
     }
   }, [timeframe]);
 
-  const Tab2Icon = tab2Config.icon;
+  const trendLabel = useMemo(() => {
+    switch (trendTimeframe) {
+      case 'month':
+        return '30 วันย้อนหลัง';
+      case 'year':
+        return '12 เดือนย้อนหลัง';
+      case 'week':
+      default:
+        return '7 วันย้อนหลัง';
+    }
+  }, [trendTimeframe]);
 
   const timeframeOptions: Array<{ id: AnalyticsTimeframe; label: string }> = [
     { id: 'today', label: 'วันนี้' },
@@ -206,7 +182,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
               <span>สถิติระยะทางวิ่ง</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-sans truncate">
-              เปรียบเทียบระยะทางและแนวโน้มการใช้งานของกองรถ
+              เปรียบเทียบรายคันและแนวโน้มระยะทางย้อนหลังของกองรถ
             </p>
           </div>
         </div>
@@ -365,60 +341,43 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
             </div>
           </div>
 
-          {/* View Switcher Tabs (Segmented Control) */}
-          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl w-full sm:w-fit gap-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab('vehicles')}
-              aria-label="ดูกราฟเปรียบเทียบรายคัน"
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[38px] sm:min-h-0 ${
-                activeTab === 'vehicles'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-emerald-400'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-              <span>เปรียบเทียบรายคัน</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('trend')}
-              aria-label={tab2Config.ariaLabel}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[38px] sm:min-h-0 ${
-                activeTab === 'trend'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-emerald-400'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              <Tab2Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{tab2Config.label}</span>
-            </button>
-          </div>
-
-          {/* Active Chart Display Area */}
-          <div className="bg-slate-50/60 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800/60 rounded-xl p-3 sm:p-4">
-            {activeTab === 'vehicles' && (
+          {/* Dual Chart Grid: Side-by-Side on Desktop, Stacked on Mobile */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Panel 1: Per-Vehicle Comparison */}
+            <div className="bg-slate-50/60 dark:bg-slate-800/20 border border-slate-200/70 dark:border-slate-800/70 rounded-xl p-3 sm:p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>เปรียบเทียบรายคัน</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 whitespace-nowrap">
+                  {comparisonLabel}
+                </span>
+              </div>
               <VehicleComparisonChart
                 items={comparisonData.items}
                 avgDistanceKm={comparisonData.avgDistanceKm}
                 selectedVehicleId={selectedVehicleId}
               />
-            )}
-            {activeTab === 'trend' && (
-              timeframe === 'today' ? (
-                <HourlyActivityChart
-                  hours={hourlyActivityPoints}
-                  selectedVehicleId={selectedVehicleId}
-                />
-              ) : (
-                <Trend7DayChart
-                  points={trendPoints}
-                  selectedVehicleId={selectedVehicleId}
-                  timeframe={timeframe}
-                />
-              )
-            )}
+            </div>
+
+            {/* Panel 2: Historical Distance Trend */}
+            <div className="bg-slate-50/60 dark:bg-slate-800/20 border border-slate-200/70 dark:border-slate-800/70 rounded-xl p-3 sm:p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>แนวโน้มระยะทาง</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 whitespace-nowrap">
+                  {trendLabel}
+                </span>
+              </div>
+              <Trend7DayChart
+                points={trendPoints}
+                selectedVehicleId={selectedVehicleId}
+                timeframe={trendTimeframe}
+              />
+            </div>
           </div>
         </>
       )}
