@@ -3,7 +3,6 @@ import {
   calculateTripRoute,
   getCachedTripRoute,
   clearTripRouteCache,
-  parseOsrmRouteCoordinates,
 } from '../tripRouteService';
 import { TripLocation } from '../../types/trip';
 
@@ -13,78 +12,32 @@ describe('tripRouteService', () => {
 
   beforeEach(() => {
     clearTripRouteCache();
+    localStorage.removeItem('mapbox_access_token');
     vi.restoreAllMocks();
   });
 
   afterEach(() => {
     clearTripRouteCache();
+    localStorage.removeItem('mapbox_access_token');
   });
 
-  it('parses OSRM GeoJSON coordinates [lng, lat] into Leaflet [lat, lng] format correctly', () => {
-    const mockOsrmData = {
-      code: 'Ok',
-      routes: [
-        {
-          geometry: {
-            coordinates: [
-              [98.9853, 18.7883],
-              [98.9860, 18.7885],
-              [98.9875, 18.7892],
-              [98.9900, 18.7900],
-            ],
-          },
-          distance: 1450.5,
-          duration: 180.2,
-        },
-      ],
-    };
-
-    const coords = parseOsrmRouteCoordinates(mockOsrmData);
-    expect(coords).toHaveLength(4);
-    expect(coords[0]).toEqual([18.7883, 98.9853]);
-    expect(coords[1]).toEqual([18.7885, 98.9860]);
-    expect(coords[3]).toEqual([18.7900, 98.9900]);
-  });
-
-  it('fetches road-following route from OSRM and formats VehicleTrip on success', async () => {
-    const mockOsrmResponse = {
-      code: 'Ok',
-      routes: [
-        {
-          geometry: {
-            coordinates: [
-              [98.9853, 18.7883],
-              [98.9865, 18.7888],
-              [98.9900, 18.7900],
-            ],
-          },
-          distance: 1200,
-          duration: 150,
-        },
-      ],
-    };
-
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockOsrmResponse,
-    } as Response);
+  it('returns straight geodesic fallback without calling OSRM when no Mapbox token is configured', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
     const trip = await calculateTripRoute('EV-01', pickup, dropoff);
 
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(fetchSpy).toHaveBeenCalledWith(
-      expect.stringContaining('https://router.project-osrm.org/route/v1/driving/98.9853,18.7883;98.99,18.79')
-    );
+    expect(fetchSpy).not.toHaveBeenCalled();
     expect(trip.vehicleId).toBe('EV-01');
-    expect(trip.plannedPath).toHaveLength(3);
-    expect(trip.plannedPath[0]).toEqual([18.7883, 98.9853]);
-    expect(trip.plannedPath[2]).toEqual([18.7900, 98.9900]);
-    expect(trip.distanceMeters).toBe(1200);
-    expect(trip.durationSeconds).toBe(150);
+    expect(trip.plannedPath).toEqual([
+      [18.7883, 98.9853],
+      [18.7900, 98.9900],
+    ]);
   });
 
   it('serves cached route without making a network request when called with identical coordinates', async () => {
-    const mockOsrmResponse = {
+    localStorage.setItem('mapbox_access_token', 'pk.testToken');
+
+    const mockMapboxResponse = {
       code: 'Ok',
       routes: [
         {
@@ -102,7 +55,7 @@ describe('tripRouteService', () => {
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
       ok: true,
-      json: async () => mockOsrmResponse,
+      json: async () => mockMapboxResponse,
     } as Response);
 
     // Call 1 -> Network fetch
@@ -119,10 +72,13 @@ describe('tripRouteService', () => {
     expect(cached).not.toBeNull();
   });
 
-  it('provides straight geodesic fallback path when network or routing API fails', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network error'));
+  it('provides straight geodesic fallback path when Mapbox API fails (never falls back to OSRM)', async () => {
+    localStorage.setItem('mapbox_access_token', 'pk.testToken');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network error'));
 
     const trip = await calculateTripRoute('EV-01', pickup, dropoff);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalledWith(expect.stringContaining('project-osrm.org'));
     expect(trip.vehicleId).toBe('EV-01');
     expect(trip.plannedPath).toHaveLength(2);
     expect(trip.plannedPath[0]).toEqual([18.7883, 98.9853]);
@@ -172,7 +128,5 @@ describe('tripRouteService', () => {
     expect(trip.plannedPath).toHaveLength(3);
     expect(trip.alternativePaths).toBeDefined();
     expect(trip.alternativePaths!.length).toBeGreaterThan(0);
-
-    localStorage.removeItem('mapbox_access_token');
   });
 });

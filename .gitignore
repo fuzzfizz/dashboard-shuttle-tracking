@@ -26,6 +26,7 @@ Thumbs.db
 docs/superpowers/
 idea.md
 *.png
+!frontend/src/assets/*.png
 *.patch
 *.diff
 

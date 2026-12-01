@@ -99,25 +99,21 @@ describe('ShuttleMap', () => {
     expect(html).toContain('shuttle-van-body');
   });
 
-  it('renders minimalist top-down shuttle bus icon in Pharmacy CMU theme with rooftop AC unit', () => {
+  it('renders top-down Pharmacy CMU shuttle van sprite icon with offline grayscale support', () => {
     const icon = createVehicleIcon(45, false, 'EV-01', true);
     const html = icon.options.html as string;
 
-    // Minimalist shuttle bus body with Pharmacy CMU Olive Green
     expect(html).toContain('shuttle-van-body');
+    expect(html).toContain('shuttle-van-sprite');
     expect(html).toContain('headlight-beam');
-    expect(html).toContain('fill="#4a7c0b"');
-    // CMU Dok Rak Purple accent on roof
-    expect(html).toContain('fill="#9e76b4"');
-    // Does NOT contain noisy cluttered elements like protruding wheels or mirrors
-    expect(html).not.toContain('Side Mirrors');
-    expect(html).not.toContain('Wheels');
-    // Rooftop AC / ventilation unit
-    expect(html).toContain('stroke-opacity="0.8"');
+    expect(html).toContain('<img');
     // Interactive hover wrapper container
     expect(html).toContain('vehicle-marker-inner');
     expect(html).toContain('cursor: pointer');
     expect(html).toContain('transition: transform');
+
+    const offlineIcon = createVehicleIcon(45, false, 'EV-01', false);
+    expect(offlineIcon.options.html).toContain('grayscale(100%)');
   });
 
   it('renders vehicle name in a realistic license plate frame with thick stamped border, mounting rivets, and downward pointer arrow', () => {

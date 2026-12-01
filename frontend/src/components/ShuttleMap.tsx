@@ -10,6 +10,7 @@ import { MAP_PROVIDERS } from '../services/mapProviders';
 import { VehicleTrip, TripLocation, MapPinMode, TripRoundStage } from '../types/trip';
 import { TripRouteOverlay } from './TripRouteOverlay';
 import { TripTestPanel } from './TripTestPanel';
+import pharmacyCmuVanUrl from '../assets/pharmacy-cmu-van.png';
 
 // Primary map provider: Longdo Map (Thai localized high-detail cartography)
 export const LONGDO_MAP_CONFIG = MAP_PROVIDERS.longdomap;
@@ -204,8 +205,7 @@ export const MapResizeHandler: React.FC<{
   return null;
 };
 
-// SVG top-down minimalist shuttle marker with headlight beam, unibody, and vehicle license plate frame
-// Styled in Faculty of Pharmacy, Chiang Mai University theme (สีเขียวมะกอก #5c990e & สีม่วงดอกรัก มช. #9e76b4)
+// Top-down Pharmacy CMU shuttle van marker using custom sticker sprite with headlight beam and license plate frame
 export function createVehicleIcon(
   heading: number = 0,
   isSelected: boolean = false,
@@ -214,31 +214,26 @@ export function createVehicleIcon(
 ) {
   const safeVehicleId = escapeHtml(vehicleId);
 
-  // Pharmacy CMU Theme:
-  // Primary Faculty Color: Olive Green (สีเขียวมะกอก #5c990e / #4a7c0b)
-  // CMU Dok Rak Purple Accent: #9e76b4
+  // Pharmacy CMU Theme accents for pulse ring & headlight glow
   const primaryColor = !isOnline ? '#64748b' : isSelected ? '#7bc818' : '#5c990e';
-  const borderColor = !isOnline ? '#94a3b8' : isSelected ? '#bef264' : '#ffffff';
-  const bodyColor = !isOnline ? '#334155' : isSelected ? '#43700b' : '#4a7c0b';
   const overallOpacity = !isOnline ? '0.6' : '1';
   const pulseHtml = isOnline
-    ? `<div style="position: absolute; width: 44px; height: 44px; background: rgba(92, 153, 14, ${isSelected ? '0.4' : '0.18'}); border-radius: 9999px; animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;"></div>`
+    ? `<div style="position: absolute; width: 46px; height: 46px; background: rgba(92, 153, 14, ${isSelected ? '0.4' : '0.18'}); border-radius: 9999px; animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;"></div>`
     : '';
 
   const cleanId = vehicleId ? vehicleId.replace(/[^a-zA-Z0-9_-]/g, '_') : 'default';
   const gradientId = `headlight-glow-${cleanId}`;
 
-  const headlightGradient = isOnline
-    ? `<defs>
-        <linearGradient id="${gradientId}" x1="0%" y1="100%" x2="0%" y2="0%">
-          <stop offset="0%" stop-color="${primaryColor}" stop-opacity="0.5"/>
-          <stop offset="100%" stop-color="${primaryColor}" stop-opacity="0"/>
-        </linearGradient>
-       </defs>`
-    : '';
-
   const headlightBeam = isOnline
-    ? `<path class="headlight-beam" d="M 9 10 L 3 0 L 23 0 L 17 10 Z" fill="url(#${gradientId})" pointer-events="none" />`
+    ? `<svg class="headlight-beam" width="28" height="14" viewBox="0 0 28 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); pointer-events: none;">
+        <defs>
+          <linearGradient id="${gradientId}" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="${primaryColor}" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="${primaryColor}" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M 8 14 L 1 0 L 27 0 L 20 14 Z" fill="url(#${gradientId})" />
+      </svg>`
     : '';
 
   // License plate frame styling (กรอบป้ายทะเบียนรถ - ขอบหนาเสมือนป้ายจริง)
@@ -258,10 +253,16 @@ export function createVehicleIcon(
   const screwColor = !isOnline ? '#cbd5e1' : '#94a3b8';
   const screwBorder = !isOnline ? '#94a3b8' : '#475569';
 
+  const vanShadowFilter = !isOnline
+    ? 'grayscale(100%) drop-shadow(0 1px 2px rgba(0,0,0,0.25))'
+    : isSelected
+      ? 'drop-shadow(0 0 5px rgba(124, 58, 237, 0.75)) drop-shadow(0 3px 6px rgba(0,0,0,0.38))'
+      : 'drop-shadow(0 2px 5px rgba(0,0,0,0.35))';
+
   const html = `
     <div class="vehicle-marker-inner" style="position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; opacity: ${overallOpacity}; cursor: pointer; transform-origin: center center; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.22s ease;">
       <!-- Vehicle License Plate Frame with Thick Border & Downward Pointer Arrow (กรอบป้ายทะเบียนรถขอบหนาพร้อมลูกศรชี้ลง - Fixed horizontal orientation) -->
-      <div class="vehicle-license-plate" style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4.5px; background: ${plateBg}; color: ${plateTextColor}; font-size: 9.5px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing: 0.6px; padding: 2px 6.5px; border-radius: 4px; border: ${plateBorder}; box-shadow: ${plateShadow}; white-space: nowrap; pointer-events: none; z-index: 10; text-transform: uppercase; transition: box-shadow 0.22s ease;">
+      <div class="vehicle-license-plate" style="position: absolute; top: -18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4.5px; background: ${plateBg}; color: ${plateTextColor}; font-size: 9.5px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing: 0.6px; padding: 2px 6.5px; border-radius: 4px; border: ${plateBorder}; box-shadow: ${plateShadow}; white-space: nowrap; pointer-events: none; z-index: 10; text-transform: uppercase; transition: box-shadow 0.22s ease;">
         <span style="display: inline-block; width: 3.5px; height: 3.5px; border-radius: 50%; background: ${screwColor}; border: 0.8px solid ${screwBorder}; flex-shrink: 0;"></span>
         <span style="line-height: 1.1;">${safeVehicleId}</span>
         <span style="display: inline-block; width: 3.5px; height: 3.5px; border-radius: 50%; background: ${screwColor}; border: 0.8px solid ${screwBorder}; flex-shrink: 0;"></span>
@@ -273,39 +274,10 @@ export function createVehicleIcon(
       </div>
       <!-- Pulse Ring -->
       ${pulseHtml}
-      <!-- Rotational Top-Down Minimalist Shuttle Bus Body -->
-      <div class="shuttle-van-body" style="position: relative; width: 26px; height: 42px; display: flex; align-items: center; justify-content: center; transform: rotate(${heading}deg); transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1);">
-        <svg width="26" height="42" viewBox="0 0 26 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          ${headlightGradient}
-          <!-- Forward Headlight Beam Cone -->
-          ${headlightBeam}
-          <!-- Subtle Bus Drop Shadow -->
-          <rect x="4.5" y="9.5" width="17" height="30" rx="3.5" fill="rgba(0,0,0,0.22)" />
-          <!-- Pharmacy CMU Olive Green Shuttle Bus Chassis -->
-          <rect x="4.5" y="8.5" width="17" height="30" rx="3.5" fill="${bodyColor}" stroke="${borderColor}" stroke-width="1.5" />
-          <!-- Wide Front Bus Windshield (Span across front with short nose) -->
-          <path d="M 5.8 12.5 C 6.5 10 9 9 13 9 C 17 9 19.5 10 20.2 12.5 L 19.8 15 L 6.2 15 Z" fill="#38bdf8" fill-opacity="0.9" />
-          <!-- Passenger Cabin Side Windows (Continuous tinted glass strips) -->
-          <rect x="5.5" y="16.5" width="1.8" height="17.5" rx="0.9" fill="#38bdf8" fill-opacity="0.65" />
-          <rect x="18.7" y="16.5" width="1.8" height="17.5" rx="0.9" fill="#38bdf8" fill-opacity="0.65" />
-          <!-- Shuttle Passenger Cabin Roof Panel with CMU Brand Accent -->
-          <rect x="8" y="16" width="10" height="19" rx="1.5" fill="#2d4b06" fill-opacity="0.9" />
-          <!-- CMU Dok Rak Purple Accent Stripe on Roof (มหาวิทยาลัยเชียงใหม่) -->
-          <rect x="9.5" y="17" width="7" height="2" rx="0.5" fill="#9e76b4" fill-opacity="0.9" />
-          <!-- Rooftop AC / Ventilation Unit (Distinctive Shuttle Bus / Van signature) -->
-          <rect x="9.5" y="21" width="7" height="9" rx="1.5" fill="#1e3204" stroke="${primaryColor}" stroke-width="0.8" stroke-opacity="0.8" />
-          <line x1="11" y1="23.5" x2="15" y2="23.5" stroke="${primaryColor}" stroke-width="0.8" stroke-opacity="0.7" />
-          <line x1="11" y1="25.5" x2="15" y2="25.5" stroke="${primaryColor}" stroke-width="0.8" stroke-opacity="0.7" />
-          <line x1="11" y1="27.5" x2="15" y2="27.5" stroke="${primaryColor}" stroke-width="0.8" stroke-opacity="0.7" />
-          <!-- Rear Window Glass -->
-          <rect x="7" y="36" width="12" height="1.8" rx="0.8" fill="#38bdf8" fill-opacity="0.75" />
-          <!-- Front Headlight LED Lamps -->
-          <circle cx="6.5" cy="9.5" r="1.2" fill="${primaryColor}" />
-          <circle cx="19.5" cy="9.5" r="1.2" fill="${primaryColor}" />
-          <!-- Rear Taillights -->
-          <rect x="5.5" y="37.2" width="2.5" height="1" rx="0.5" fill="#ef4444" />
-          <rect x="18" y="37.2" width="2.5" height="1" rx="0.5" fill="#ef4444" />
-        </svg>
+      <!-- Rotational Top-Down Pharmacy CMU Shuttle Van Sprite -->
+      <div class="shuttle-van-body" style="position: relative; width: 32px; height: 56px; display: flex; align-items: center; justify-content: center; transform: rotate(${heading}deg); transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1);">
+        ${headlightBeam}
+        <img class="shuttle-van-sprite" src="${pharmacyCmuVanUrl}" alt="" draggable="false" style="width: 32px; height: 56px; object-fit: contain; pointer-events: none; user-select: none; filter: ${vanShadowFilter};" />
       </div>
     </div>
   `;

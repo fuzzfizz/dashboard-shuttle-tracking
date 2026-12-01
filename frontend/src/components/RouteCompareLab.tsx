@@ -34,7 +34,7 @@ export interface RouteCompareLabProps {
   onBack?: () => void;
 }
 
-export type CompareViewMode = 'split' | 'hybrid' | 'pure-mapbox' | 'pure-longdo' | 'pure-osrm';
+export type CompareViewMode = 'split' | 'hybrid' | 'pure-mapbox' | 'pure-longdo';
 
 export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
   const [viewMode, setViewMode] = useState<CompareViewMode>('split');
@@ -75,7 +75,6 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
 
   // Results state
   const [mapboxTrip, setMapboxTrip] = useState<VehicleTrip | null>(null);
-  const [osrmTrip, setOsrmTrip] = useState<VehicleTrip | null>(null);
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
   const [mapboxError, setMapboxError] = useState<string | null>(null);
   const [longdoStatus, setLongdoStatus] = useState<string>('พร้อมโหลดแผนที่ Longdo SDK');
@@ -191,7 +190,7 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
         setActiveRouteIndex(0);
       } catch (err: any) {
         setMapboxError(err?.message || 'Mapbox API request failed');
-        // Fallback to OSRM so user still sees the path
+        // Fallback to straight-line path so user still sees the route endpoints
         try {
           const fb = await calculateTripRoute('EV-FALLBACK', currentPickup, currentDropoff);
           setMapboxTrip(fb);
@@ -238,9 +237,9 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
         }
       }
     } else {
-      // No token provided: simulate via OSRM with warning
+      // No token provided: show straight-line fallback with warning
       try {
-        const trip = await calculateTripRoute('EV-OSRM', currentPickup, currentDropoff);
+        const trip = await calculateTripRoute('EV-FALLBACK', currentPickup, currentDropoff);
         setMapboxTrip(trip);
         setAlternativeTrips([]);
         setActiveRouteIndex(0);
@@ -251,15 +250,7 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
       } catch {}
     }
 
-    // 2. Calculate OSRM route
-    try {
-      const trip = await calculateTripRoute('EV-OSRM', currentPickup, currentDropoff);
-      setOsrmTrip(trip);
-    } catch (e) {
-      console.error('OSRM route calculation failed', e);
-    }
-
-    // 3. Trigger Longdo Native Map Route if SDK loaded
+    // 2. Trigger Longdo Native Map Route if SDK loaded
     if (longdoMapInstanceRef.current && (window as any).longdo) {
       try {
         const longdo = (window as any).longdo;
@@ -351,7 +342,6 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
     // Initial default calculations
     calculateTripRoute('EV-DEFAULT', pickup, dropoff).then((t) => {
       if (isMounted) {
-        setOsrmTrip(t);
         setMapboxTrip(t);
         setPureMapboxTrip(t);
       }
@@ -390,11 +380,11 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
                   Route Engine Comparison Lab
                 </h1>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-mono font-semibold border border-indigo-200 dark:border-indigo-800">
-                  Mapbox vs Longdo vs OSRM
+                  Mapbox vs Longdo
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                เปรียบเทียบ Longdo Map Native 100% vs OpenStreetMap + OSRM 100% vs แบบผสม (Hybrid) vs Pure Mapbox
+                เปรียบเทียบ Longdo Map Native 100% vs แบบผสม (Hybrid) vs Pure Mapbox 100%
               </p>
             </div>
           </div>
@@ -447,17 +437,6 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
               }`}
             >
               <span>🇹🇭 Pure Longdo (100%)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('pure-osrm')}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold transition-all ${
-                viewMode === 'pure-osrm'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>🌍 Pure OSRM (100%)</span>
             </button>
           </div>
         </div>
@@ -512,7 +491,7 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
           <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300">
             <Info className="w-4 h-4 shrink-0 text-amber-600" />
             <span>
-              💡 <b>ยังไม่ได้ใส่ Mapbox Access Token:</b> สามารถทดสอบระบบเบื้องต้นได้ (ระบบจะใช้ OSRM จำลองแนวเส้นทางให้ชั่วคราว) หรือสมัครรับ Token ฟรีที่ mapbox.com เพื่อทดสอบ Mapbox ของจริงแบบ 100% ครับ
+              💡 <b>ยังไม่ได้ใส่ Mapbox Access Token:</b> ระบบจะแสดงเส้นตรงเชื่อมจุดรับ-ส่งแทนชั่วคราว กรุณาใส่หรือสมัครรับ Token ฟรีที่ mapbox.com เพื่อคำนวณเส้นทางตามถนนจริงครับ
             </span>
           </div>
         )}
@@ -1217,7 +1196,7 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
                     }{' '}
                     จุด
                   </span>
-                  <span>สถานะ Token: {mapboxToken ? '✓ เชื่อมต่อแล้ว' : '⚠️ ใช้ OSRM จำลอง'}</span>
+                  <span>สถานะ Token: {mapboxToken ? '✓ เชื่อมต่อแล้ว' : '⚠️ ไม่มี Token (แสดงเส้นตรง)'}</span>
                 </div>
               )}
             </div>
@@ -1252,48 +1231,6 @@ export const RouteCompareLab: React.FC<RouteCompareLabProps> = ({ onBack }) => {
                 ref={longdoRouteGuideRef}
                 className="max-h-36 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-850 border-t border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-600 dark:text-slate-300"
               />
-            </div>
-          )}
-
-          {/* View Option 4: 🌍 100% Pure OSRM */}
-          {viewMode === 'pure-osrm' && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-md flex flex-col min-h-[480px]">
-              <div className="p-3 bg-slate-500/10 dark:bg-slate-800/40 border-b border-slate-500/20 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">
-                    🌍 100% Pure OpenStreetMap + OSRM
-                  </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold">
-                    OSM Tiles + OSRM Demo Server
-                  </span>
-                </div>
-                <div className="text-[11px] font-mono text-slate-700 dark:text-slate-300 font-semibold">
-                  {osrmTrip?.distanceMeters
-                    ? `${(osrmTrip.distanceMeters / 1000).toFixed(2)} km`
-                    : 'พร้อมคำนวณ'}
-                </div>
-              </div>
-
-              <div className="relative flex-1 w-full min-h-[380px] bg-slate-200 dark:bg-slate-800">
-                <MapContainer
-                  center={[pickup.lat, pickup.lng]}
-                  zoom={14}
-                  zoomControl={false}
-                  attributionControl={false}
-                  className="w-full h-full min-h-[380px]"
-                >
-                  <TileLayer url={OSM_TILE_URL} attribution='&copy; OpenStreetMap' />
-                  {osrmTrip && <TripRouteOverlay trip={osrmTrip} />}
-                </MapContainer>
-              </div>
-
-              {osrmTrip && (
-                <div className="p-3 bg-slate-50 dark:bg-slate-850 border-t border-slate-200 dark:border-slate-800 flex justify-between text-xs text-slate-600 dark:text-slate-300 font-medium">
-                  <span>ระยะทาง: {((osrmTrip.distanceMeters || 0) / 1000).toFixed(2)} km</span>
-                  <span>เวลาประเมิน: ~{Math.ceil((osrmTrip.durationSeconds || 0) / 60)} นาที</span>
-                  <span>จุดพิกัดโค้งถนน: {osrmTrip.plannedPath.length} จุด</span>
-                </div>
-              )}
             </div>
           )}
         </div>

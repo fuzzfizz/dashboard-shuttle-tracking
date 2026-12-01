@@ -4,7 +4,7 @@ import { useDailyMetrics } from './hooks/useDailyMetrics';
 import { useVehicleTripRoute } from './hooks/useVehicleTripRoute';
 import { ShuttleMap, DEFAULT_CENTER } from './components/ShuttleMap';
 import { TelemetryHUD } from './components/TelemetryHUD';
-import { DailyDistanceTable, DistanceUnit } from './components/DailyDistanceTable';
+import { DailyDistanceTable } from './components/DailyDistanceTable';
 import { FleetDistanceAnalyticsCard } from './components/FleetDistanceAnalyticsCard';
 import { HistoricalTripReplay } from './components/HistoricalTripReplay';
 import { Bus, Maximize2, Minimize2, Sun, Moon, Route } from 'lucide-react';
@@ -54,24 +54,6 @@ function OperationalDashboard() {
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
   const [activeTab, setActiveTab] = useState<'today' | 'history'>('today');
   const [dbVehicles, setDbVehicles] = useState<Array<{ id: string; name: string }>>([]);
-  const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>(() => {
-    try {
-      const saved = localStorage.getItem('shuttle_distance_unit');
-      if (saved === 'km' || saved === 'mile') return saved;
-    } catch {
-      // ignore
-    }
-    return 'km';
-  });
-
-  const handleDistanceUnitChange = (unit: DistanceUnit) => {
-    setDistanceUnit(unit);
-    try {
-      localStorage.setItem('shuttle_distance_unit', unit);
-    } catch {
-      // ignore
-    }
-  };
 
   useEffect(() => {
     fetchHistoricalVehicles().then((list) => {
@@ -255,7 +237,7 @@ function OperationalDashboard() {
                       window.history.pushState({}, '', '#route-compare');
                       window.dispatchEvent(new Event('hashchange'));
                     }}
-                    title="ทดสอบเปรียบเทียบ Longdo Native vs OSRM"
+                    title="ทดสอบเปรียบเทียบ Longdo vs Mapbox"
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white dark:border-slate-700/70 text-xs font-medium transition-colors min-h-[36px]"
                   >
                     <Route className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
@@ -370,7 +352,6 @@ function OperationalDashboard() {
                       isOnline={isOnline}
                       now={now}
                       dailyDistanceKm={selectedVehicleId ? dailyMetrics[selectedVehicleId]?.total_distance_km : undefined}
-                      distanceUnit={distanceUnit}
                       onClose={() => setSelectedVehicleId(null)}
                     />
                   )}
@@ -401,8 +382,6 @@ function OperationalDashboard() {
                 selectedVehicleId={selectedVehicleId}
                 onOpenVehicleMap={handleOpenVehicleMap}
                 now={now}
-                distanceUnit={distanceUnit}
-                onDistanceUnitChange={handleDistanceUnitChange}
               />
             </section>
           )}

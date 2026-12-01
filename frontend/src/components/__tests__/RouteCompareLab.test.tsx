@@ -25,7 +25,7 @@ describe('RouteCompareLab', () => {
     render(<RouteCompareLab onBack={handleBack} />);
 
     expect(screen.getByText(/Route Engine Comparison Lab/i)).toBeInTheDocument();
-    expect(screen.getByText(/Longdo Map Native 100% vs OpenStreetMap \+ OSRM 100%/i)).toBeInTheDocument();
+    expect(screen.getByText(/เปรียบเทียบ Longdo Map Native 100% vs แบบผสม \(Hybrid\) vs Pure Mapbox 100%/i)).toBeInTheDocument();
 
     const backBtn = screen.getByRole('button', { name: /กลับสู่แดชบอร์ด/i });
     expect(backBtn).toBeInTheDocument();
@@ -33,20 +33,19 @@ describe('RouteCompareLab', () => {
     expect(handleBack).toHaveBeenCalledTimes(1);
   });
 
-  it('switches between Split View, Hybrid, Pure Mapbox, Pure Longdo, and Pure OSRM view modes', () => {
+  it('switches between Split View, Hybrid, Pure Mapbox, and Pure Longdo view modes', () => {
     render(<RouteCompareLab />);
 
     const splitBtn = screen.getByRole('button', { name: /Split View/i });
     const hybridBtn = screen.getByRole('button', { name: /แบบผสม/i });
     const mapboxBtn = screen.getByRole('button', { name: /^Pure Mapbox 100%/i });
     const longdoBtn = screen.getByRole('button', { name: /Pure Longdo/i });
-    const osrmBtn = screen.getByRole('button', { name: /Pure OSRM/i });
 
     expect(splitBtn).toBeInTheDocument();
     expect(hybridBtn).toBeInTheDocument();
     expect(mapboxBtn).toBeInTheDocument();
     expect(longdoBtn).toBeInTheDocument();
-    expect(osrmBtn).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Pure OSRM/i })).toBeNull();
 
     // Default is Split View: Mapbox map container present
     expect(screen.getByTestId('mapbox-map-container')).toBeInTheDocument();
@@ -56,12 +55,6 @@ describe('RouteCompareLab', () => {
     fireEvent.click(longdoBtn);
     expect(screen.getByTestId('longdo-native-container')).toBeInTheDocument();
     expect(screen.queryByTestId('mapbox-map-container')).toBeNull();
-
-    // Switch to Pure OSRM
-    fireEvent.click(osrmBtn);
-    expect(screen.queryByTestId('longdo-native-container')).toBeNull();
-    expect(screen.queryByTestId('mapbox-map-container')).toBeNull();
-    expect(screen.getByText(/100% Pure OpenStreetMap \+ OSRM/i)).toBeInTheDocument();
 
     // Switch to Pure Mapbox
     fireEvent.click(mapboxBtn);

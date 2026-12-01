@@ -116,7 +116,7 @@ function calculateBearing(lat1, lon1, lat2, lon2) {
   return (bearing + 360) % 360;
 }
 
-// Fetch primary road route from Mapbox or OSRM
+// Fetch primary road route from Mapbox Directions API, or fallback to straight-line waypoints
 async function fetchPrimaryRoute(pickup, dropoff, mapboxToken) {
   // Try Mapbox Directions API if token provided
   if (mapboxToken && mapboxToken.startsWith('pk.')) {
@@ -137,28 +137,21 @@ async function fetchPrimaryRoute(pickup, dropoff, mapboxToken) {
         }
       }
     } catch (err) {
-      console.warn('⚠️ Mapbox fetch failed, falling back to OSRM:', err.message);
+      console.warn('⚠️ Mapbox fetch failed, falling back to straight-line interpolation:', err.message);
     }
   }
 
-  // Fallback to OSRM primary driving route
-  console.log('📍 Requesting primary route from OSRM Driving Engine...');
-  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${dropoff.lng},${dropoff.lat}?overview=full&geometries=geojson`;
-  const res = await fetch(osrmUrl);
-  if (!res.ok) {
-    throw new Error(`OSRM API responded with status ${res.status}: ${res.statusText}`);
-  }
-  const json = await res.json();
-  if (!json.routes || json.routes.length === 0) {
-    throw new Error('No route found between coordinates');
-  }
-
-  console.log('✅ Received primary route from OSRM.');
+  // Fallback to linear geodesic interpolation when Mapbox token is absent or unavailable
+  console.log('📍 Using straight-line waypoint interpolation (no Mapbox token)...');
+  const distMeters = haversineMeters(pickup.lat, pickup.lng, dropoff.lat, dropoff.lng);
   return {
-    source: 'OSRM Driving Engine',
-    coordinates: json.routes[0].geometry.coordinates,
-    distanceMeters: json.routes[0].distance,
-    durationSeconds: json.routes[0].duration,
+    source: 'Geodesic Straight-Line Interpolation',
+    coordinates: [
+      [pickup.lng, pickup.lat],
+      [dropoff.lng, dropoff.lat],
+    ],
+    distanceMeters: distMeters,
+    durationSeconds: distMeters / 8.33,
   };
 }
 
