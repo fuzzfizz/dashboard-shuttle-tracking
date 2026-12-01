@@ -66,8 +66,8 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
   const isDocked = variant === 'docked';
 
   const defaultContainerClasses = isDocked
-    ? 'w-full bg-slate-50/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-b-2xl transition-all'
-    : 'absolute bottom-3 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-3xl z-[1000] pb-[env(safe-area-inset-bottom)] transition-all';
+    ? 'relative z-[1100] w-full bg-slate-50/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-b-2xl transition-all'
+    : 'absolute bottom-3 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-3xl z-[1100] pb-[env(safe-area-inset-bottom)] transition-all';
 
   const containerClasses = className ?? defaultContainerClasses;
 

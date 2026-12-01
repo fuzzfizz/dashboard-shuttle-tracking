@@ -63,7 +63,7 @@ export const ReplayToolbar: React.FC<ReplayToolbarProps> = ({
         {/* Left: Selectors (Date & Vehicle) & Refresh Button */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
           {/* Date Picker with Prev/Next Steppers */}
-          <div className="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-none">
+          <div className="flex items-center gap-1 sm:gap-1.5 w-full sm:w-auto">
             <button
               type="button"
               aria-label="วันก่อนหน้า"

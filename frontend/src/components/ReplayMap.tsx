@@ -149,7 +149,7 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
 
       {/* Loading Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm z-[1500] flex flex-col items-center justify-center gap-2">
+        <div className="absolute inset-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm z-[600] flex flex-col items-center justify-center gap-2">
           <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
           <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
             กำลังโหลดข้อมูลเส้นทาง...
@@ -159,7 +159,7 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
 
       {/* Empty State Banner */}
       {!isLoading && points.length === 0 && (
-        <div className="absolute inset-0 z-[1400] flex items-center justify-center p-4 pointer-events-none">
+        <div className="absolute inset-0 z-[500] flex items-center justify-center p-4 pointer-events-none">
           <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-6 max-w-md text-center pointer-events-auto flex flex-col items-center gap-3">
             <div className="p-3 bg-amber-500/10 text-amber-500 rounded-full">
               <AlertCircle className="w-6 h-6" />
