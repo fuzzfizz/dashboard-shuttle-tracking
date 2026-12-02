@@ -186,7 +186,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
               <span>Distance Analytics</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-sans truncate">
-              Per-vehicle comparison and historical fleet distance trends
+              เปรียบเทียบระยะทางรายคันและแนวโน้มย้อนหลัง
             </p>
           </div>
         </div>

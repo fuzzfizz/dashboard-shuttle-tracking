@@ -181,7 +181,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
             <h2 className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200">
               <span>Daily Distance</span>
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Cumulative distance per vehicle today</p>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">ระยะทางสะสมรายคันวันนี้</p>
           </div>
         </div>
 

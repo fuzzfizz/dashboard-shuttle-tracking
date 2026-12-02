@@ -363,17 +363,12 @@ export const MapRecenterButton: React.FC<{
     }
   };
 
-  const labelText = isFocusingVehicle
-    ? 'Re-center Vehicle'
-    : onlineVehicles.length > 1
-      ? `Fit All (${onlineVehicles.length})`
-      : validVehicles.length > 1
-        ? `Fit All (${validVehicles.length})`
-        : 'Reset View';
-
+  const activeCount = onlineVehicles.length || validVehicles.length;
   const titleText = isFocusingVehicle
     ? `Center map on ${selectedVehicleId}`
-    : `Fit map view to all active vehicles (${onlineVehicles.length || validVehicles.length})`;
+    : activeCount > 0
+      ? `Fit All (${activeCount})`
+      : 'Reset View';
 
   // Avoid overlap with TelemetryHUD:
   // When in fullscreen mode and focusing a vehicle, TelemetryHUD is rendered at the bottom (height ~140-160px on mobile).
@@ -397,10 +392,9 @@ export const MapRecenterButton: React.FC<{
         title={titleText}
         aria-label={titleText}
         data-testid="map-recenter-button"
-        className="flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-slate-700/80 shadow-2xl backdrop-blur-md text-xs sm:text-sm font-semibold transition-all hover:scale-105 active:scale-95 cursor-pointer group min-h-[42px]"
+        className="flex items-center justify-center w-11 h-11 rounded-2xl bg-white/95 hover:bg-slate-50 text-slate-800 border border-slate-200/90 shadow-xl backdrop-blur-md transition-all hover:scale-105 active:scale-95 cursor-pointer group"
       >
-        <LocateFixed className="w-4 h-4 text-emerald-600 dark:text-emerald-400 group-hover:rotate-45 transition-transform shrink-0" />
-        <span className="font-sans leading-none">{labelText}</span>
+        <LocateFixed className="w-5 h-5 text-emerald-600 group-hover:rotate-45 transition-transform shrink-0" />
       </button>
     </div>
   );

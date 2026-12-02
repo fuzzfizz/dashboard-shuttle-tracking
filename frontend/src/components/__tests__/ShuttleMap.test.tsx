@@ -302,13 +302,14 @@ describe('ShuttleMap', () => {
       },
     };
 
-    const { getByTestId, getByText } = render(
+    const { getByTestId } = render(
       <ShuttleMap vehicles={vehicles} selectedVehicleId="BUS-01" />
     );
 
     const recenterBtn = getByTestId('map-recenter-button');
     expect(recenterBtn).toBeInTheDocument();
-    expect(getByText('Re-center Vehicle')).toBeInTheDocument();
+    expect(recenterBtn.textContent).toBe('');
+    expect(recenterBtn).toHaveAttribute('aria-label', 'Center map on BUS-01');
 
     recenterBtn.click();
     expect(flyToSpy).toHaveBeenCalledWith([18.7900, 98.9800], expect.any(Number), { duration: 0.8 });
@@ -316,17 +317,18 @@ describe('ShuttleMap', () => {
     flyToSpy.mockRestore();
   });
 
-  it('renders MapRecenterButton with overview label when no vehicle is selected', () => {
-    const { getByTestId, getByText } = render(
+  it('renders icon-only MapRecenterButton with Reset View label in overview mode when fleet is empty', () => {
+    const { getByTestId } = render(
       <ShuttleMap vehicles={{}} selectedVehicleId={null} />
     );
 
     const recenterBtn = getByTestId('map-recenter-button');
     expect(recenterBtn).toBeInTheDocument();
-    expect(getByText('Reset View')).toBeInTheDocument();
+    expect(recenterBtn.textContent).toBe('');
+    expect(recenterBtn).toHaveAttribute('aria-label', 'Reset View');
   });
 
-  it('renders MapRecenterButton with multiple fleet count in overview mode and fits bounds on click', () => {
+  it('renders icon-only MapRecenterButton with Fit All aria-label in overview mode and fits bounds on click', () => {
     const fitBoundsSpy = vi.spyOn(L.Map.prototype, 'fitBounds').mockImplementation(() => ({} as any));
     const now = Date.now();
     const vehicles: FleetMap = {
@@ -334,7 +336,7 @@ describe('ShuttleMap', () => {
       'BUS-02': { vehicle_id: 'BUS-02', lat: 18.80, lng: 98.99, speed: 25, timestamp: now },
     };
 
-    const { getByTestId, getByText } = render(
+    const { getByTestId } = render(
       <ShuttleMap
         vehicles={vehicles}
         lastSeenMap={{ 'BUS-01': now, 'BUS-02': now }}
@@ -344,7 +346,8 @@ describe('ShuttleMap', () => {
     );
 
     const recenterBtn = getByTestId('map-recenter-button');
-    expect(getByText('Fit All (2)')).toBeInTheDocument();
+    expect(recenterBtn.textContent).toBe('');
+    expect(recenterBtn).toHaveAttribute('aria-label', 'Fit All (2)');
 
     recenterBtn.click();
     expect(fitBoundsSpy).toHaveBeenCalled();

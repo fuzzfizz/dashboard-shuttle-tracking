@@ -8,7 +8,7 @@ import { TelemetryHUD } from './components/TelemetryHUD';
 import { DailyDistanceTable } from './components/DailyDistanceTable';
 import { FleetDistanceAnalyticsCard } from './components/FleetDistanceAnalyticsCard';
 import { HistoricalTripReplay } from './components/HistoricalTripReplay';
-import { Bus, Maximize2, Minimize2, Route } from 'lucide-react';
+import { Bus, Maximize2, Minimize2 } from 'lucide-react';
 import { calculateFleetStats, computeVehicleStatus } from './services/fleetStatus';
 import { fetchHistoricalVehicles } from './services/historicalTelemetryService';
 import { ThemeProvider } from './context/ThemeContext';
@@ -144,7 +144,7 @@ function OperationalDashboard() {
             <div className="min-w-0">
               <h1 className="text-[11px] sm:text-sm md:text-base font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">Shuttle Tracking System</h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-sans hidden sm:block">
-                Real-time Location & Distance Monitoring
+                ระบบติดตามตำแหน่งและระยะทางเดินรถ
               </p>
             </div>
           </div>
@@ -196,7 +196,7 @@ function OperationalDashboard() {
             {!isMapFullscreen && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="order-1 text-sm sm:text-sm font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
-                  <span>Fleet Live Map</span>
+                  <span>Live Map</span>
                 </h2>
 
                 <div className="order-3 sm:order-2 w-full sm:w-auto sm:mr-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -228,20 +228,6 @@ function OperationalDashboard() {
                 </div>
 
                 <div className="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  <a
-                    href="#route-compare"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      window.history.pushState({}, '', '#route-compare');
-                      window.dispatchEvent(new Event('hashchange'));
-                    }}
-                    title="Compare Longdo vs Mapbox routing"
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white dark:border-slate-700/70 text-xs font-medium transition-colors min-h-[36px] whitespace-nowrap shrink-0"
-                  >
-                    <Route className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                    <span className="hidden sm:inline">Route Compare Lab</span>
-                    <span className="sm:hidden">Route Lab</span>
-                  </a>
                   <button
                     onClick={() => setIsMapFullscreen(true)}
                     aria-label="Expand map to full screen"

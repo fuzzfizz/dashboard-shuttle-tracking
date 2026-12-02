@@ -70,10 +70,11 @@ describe('App Integration', () => {
   it('renders top brand header, clean full-width map, and daily distance table without Fleet Status clutter', () => {
     const { container } = render(<App />);
     expect(screen.getByText('Shuttle Tracking System')).toBeInTheDocument();
-    expect(screen.getByText('Real-time Location & Distance Monitoring')).toBeInTheDocument();
-    expect(screen.getByText('Fleet Live Map')).toBeInTheDocument();
-    // Confirms Fleet Status panel has been removed from main dashboard
+    expect(screen.getByText('ระบบติดตามตำแหน่งและระยะทางเดินรถ')).toBeInTheDocument();
+    expect(screen.getByText('Live Map')).toBeInTheDocument();
+    // Confirms Fleet Status panel and dev lab shortcut have been removed from main dashboard
     expect(screen.queryByText('Fleet Status')).toBeNull();
+    expect(screen.queryByText(/Route Compare Lab/i)).toBeNull();
     expect(container.querySelector('.leaflet-container')).not.toBeNull();
   });
 
@@ -320,7 +321,7 @@ describe('App Integration', () => {
     render(<App />);
 
     // Initially in live view (Dashboard tab)
-    expect(screen.getByText('Fleet Live Map')).toBeInTheDocument();
+    expect(screen.getByText('Live Map')).toBeInTheDocument();
     expect(screen.getByText('Daily Distance')).toBeInTheDocument();
     expect(screen.queryByLabelText(/select date/i)).toBeNull();
 
@@ -329,7 +330,7 @@ describe('App Integration', () => {
     fireEvent.click(historyTab);
 
     // Live view replaced by historical replay view
-    expect(screen.queryByText('Fleet Live Map')).toBeNull();
+    expect(screen.queryByText('Live Map')).toBeNull();
     expect(screen.queryByText('Daily Distance')).toBeNull();
     expect(screen.getByLabelText(/select date/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/select vehicle/i)).toBeInTheDocument();
@@ -341,7 +342,7 @@ describe('App Integration', () => {
     fireEvent.click(dashboardTab);
 
     // Live view elements restored
-    expect(screen.getByText('Fleet Live Map')).toBeInTheDocument();
+    expect(screen.getByText('Live Map')).toBeInTheDocument();
     expect(screen.getByText('Daily Distance')).toBeInTheDocument();
     expect(screen.queryByLabelText(/select date/i)).toBeNull();
   });
