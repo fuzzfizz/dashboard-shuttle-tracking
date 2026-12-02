@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Bus, Layers, Navigation, ChevronRight, ChevronDown, Radio, BarChart3 } from 'lucide-react';
 import { FleetMap } from '../types/telemetry';
 import { DailyMetricsMap } from '../types/metrics';
+import { VehicleLabelMap } from '../types/vehicle';
+import { getVehicleDisplayName } from '../services/vehicleRegistryService';
 import { computeVehicleStatus } from '../services/fleetStatus';
 
 interface FleetPanelProps {
@@ -11,6 +13,7 @@ interface FleetPanelProps {
   onSelectVehicle: (vehicleId: string | null) => void;
   now?: number;
   dailyMetrics?: DailyMetricsMap;
+  vehicleLabels?: VehicleLabelMap;
   onOpenAnalytics?: () => void;
   className?: string;
 }
@@ -22,6 +25,7 @@ export const FleetPanel: React.FC<FleetPanelProps> = ({
   onSelectVehicle,
   now,
   dailyMetrics,
+  vehicleLabels,
   onOpenAnalytics,
   className,
 }) => {
@@ -121,7 +125,7 @@ export const FleetPanel: React.FC<FleetPanelProps> = ({
                         </span>
                         <div className="truncate">
                           <div className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                            {vehicle.vehicle_id}
+                            {getVehicleDisplayName(vehicle.vehicle_id, vehicleLabels)}
                           </div>
                           <div className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
                             <Navigation className="w-2.5 h-2.5" />

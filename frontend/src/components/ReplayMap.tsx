@@ -14,6 +14,7 @@ export interface ReplayMapProps {
   currentPoint: HistoricalPoint | null;
   isLoading: boolean;
   emptyMessage?: string;
+  vehicleLabel?: string;
 }
 
 // Controller to auto-fit bounds when new points load
@@ -53,6 +54,7 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
   currentPoint,
   isLoading,
   emptyMessage = 'ไม่พบประวัติการเดินรถในวันที่เลือก',
+  vehicleLabel,
 }) => {
   const fullPositions = useMemo(
     () => points.map((p) => [p.lat, p.lng] as [number, number]),
@@ -140,7 +142,8 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
               currentPoint.heading ?? 0,
               true,
               currentPoint.vehicle_id,
-              true
+              true,
+              vehicleLabel
             )}
             zIndexOffset={1000}
           />

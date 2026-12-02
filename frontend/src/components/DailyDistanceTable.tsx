@@ -2,6 +2,8 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Route, Maximize2, Search, X, Filter, ChevronDown, Check } from 'lucide-react';
 import { DailyMetricsMap } from '../types/metrics';
 import { FleetMap } from '../types/telemetry';
+import { VehicleLabelMap } from '../types/vehicle';
+import { getVehicleDisplayName } from '../services/vehicleRegistryService';
 import { OFFLINE_THRESHOLD_MS } from '../services/fleetStatus';
 import { formatLastSeen } from '../services/historicalDateUtils';
 
@@ -18,6 +20,7 @@ export interface DailyDistanceTableProps {
   lastSeenMap: Record<string, number>;
   selectedVehicleId: string | null;
   onOpenVehicleMap: (vehicleId: string) => void;
+  vehicleLabels?: VehicleLabelMap;
   now?: number;
   className?: string;
 }
@@ -65,6 +68,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
   lastSeenMap,
   selectedVehicleId,
   onOpenVehicleMap,
+  vehicleLabels,
   now,
   className,
 }) => {
@@ -104,6 +108,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
 
       return {
         vehicleId: id,
+        licensePlate: getVehicleDisplayName(id, vehicleLabels),
         distanceKm,
         isOnline,
         liveSpeed,
@@ -111,7 +116,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
         lastSeenFormatted,
       };
     });
-  }, [allVehicleIds, dailyMetrics, vehicles, lastSeenMap, now]);
+  }, [allVehicleIds, dailyMetrics, vehicles, lastSeenMap, vehicleLabels, now]);
 
   const onlineCount = useMemo(() => rows.filter((r) => r.isOnline).length, [rows]);
   const offlineCount = useMemo(() => rows.filter((r) => !r.isOnline).length, [rows]);
@@ -123,7 +128,9 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
 
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
-        if (!row.vehicleId.toLowerCase().includes(q)) return false;
+        const matchesId = row.vehicleId.toLowerCase().includes(q);
+        const matchesPlate = row.licensePlate.toLowerCase().includes(q);
+        if (!matchesId && !matchesPlate) return false;
       }
 
       return true;
@@ -351,7 +358,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                         className="py-2.5 px-3 flex items-center"
                       >
                         <LicensePlateBadge
-                          plateNumber={row.vehicleId}
+                          plateNumber={row.licensePlate}
                           isSelected={isSelected}
                         />
                       </td>
@@ -399,8 +406,8 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenVehicleMap(row.vehicleId)}
-                          aria-label={`Open map for ${row.vehicleId}`}
-                          title={`เปิดแผนที่สำหรับ ${row.vehicleId}`}
+                          aria-label={`Open map for ${row.licensePlate}`}
+                          title={`เปิดแผนที่สำหรับ ${row.licensePlate}`}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 dark:text-slate-300 dark:hover:text-white dark:border-slate-700/80 text-xs font-semibold transition-all group-hover:border-emerald-500/50"
                         >
                           <Maximize2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -433,7 +440,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <LicensePlateBadge
-                        plateNumber={row.vehicleId}
+                        plateNumber={row.licensePlate}
                         isSelected={isSelected}
                       />
                     </div>
@@ -487,8 +494,8 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenVehicleMap(row.vehicleId)}
-                    aria-label={`View map for ${row.vehicleId}`}
-                    title={`เปิดแผนที่ ${row.vehicleId}`}
+                    aria-label={`View map for ${row.licensePlate}`}
+                    title={`เปิดแผนที่ ${row.licensePlate}`}
                     className="w-full min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:active:bg-slate-650 dark:text-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold transition-all shadow-sm"
                   >
                     <Maximize2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />

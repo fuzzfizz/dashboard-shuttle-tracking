@@ -1,17 +1,21 @@
 import React from 'react';
 import { Bus } from 'lucide-react';
 import { VehicleComparisonItem } from '../../services/analyticsCalculator';
+import { VehicleLabelMap } from '../../types/vehicle';
+import { getVehicleDisplayName } from '../../services/vehicleRegistryService';
 
 export interface VehicleComparisonChartProps {
   items: VehicleComparisonItem[];
   avgDistanceKm: number;
   selectedVehicleId?: string;
+  vehicleLabels?: VehicleLabelMap;
 }
 
 export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
   items,
   avgDistanceKm,
   selectedVehicleId,
+  vehicleLabels,
 }) => {
   if (items.length === 0) {
     return (
@@ -65,9 +69,9 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
               }`}
             >
               {/* Vehicle Badge */}
-              <div className="w-20 shrink-0 flex items-center gap-1.5">
+              <div className="w-24 sm:w-28 shrink-0 flex items-center gap-1.5">
                 <Bus
-                  className={`w-3.5 h-3.5 transition-colors ${
+                  className={`w-3.5 h-3.5 shrink-0 transition-colors ${
                     isSelected
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : 'text-slate-400 group-hover:text-emerald-500'
@@ -79,8 +83,9 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
                       ? 'text-emerald-700 dark:text-emerald-300'
                       : 'text-slate-700 dark:text-slate-200'
                   }`}
+                  title={getVehicleDisplayName(item.vehicleId, vehicleLabels)}
                 >
-                  {item.vehicleId}
+                  {getVehicleDisplayName(item.vehicleId, vehicleLabels)}
                 </span>
               </div>
 

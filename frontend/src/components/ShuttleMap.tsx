@@ -3,6 +3,8 @@ import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { LocateFixed } from 'lucide-react';
 import { FleetMap, TelemetryPayload } from '../types/telemetry';
+import { VehicleLabelMap } from '../types/vehicle';
+import { getVehicleDisplayName } from '../services/vehicleRegistryService';
 import { computeVehicleStatus, OFFLINE_THRESHOLD_MS } from '../services/fleetStatus';
 import { isJumpTooLarge } from '../services/markerInterpolation';
 import { AnimatedVehicleMarker } from './AnimatedVehicleMarker';
@@ -55,6 +57,7 @@ export interface ShuttleMapProps {
   isCalculatingRoute?: boolean;
   routeError?: string | null;
   vehicleIds?: string[];
+  vehicleLabels?: VehicleLabelMap;
 }
 
 // Camera auto controller: handles overview (fitBounds) or focused tracking (panTo)
@@ -210,9 +213,10 @@ export function createVehicleIcon(
   heading: number = 0,
   isSelected: boolean = false,
   vehicleId: string = '',
-  isOnline: boolean = true
+  isOnline: boolean = true,
+  displayLabel?: string
 ) {
-  const safeVehicleId = escapeHtml(vehicleId);
+  const safeVehicleId = escapeHtml(displayLabel?.trim() || vehicleId);
 
   // Pharmacy CMU Theme accents for pulse ring & headlight glow
   const primaryColor = !isOnline ? '#64748b' : isSelected ? '#7bc818' : '#5c990e';
@@ -425,6 +429,7 @@ export const ShuttleMap: React.FC<ShuttleMapProps> = ({
   isCalculatingRoute = false,
   routeError = null,
   vehicleIds,
+  vehicleLabels,
 }) => {
   // Merge backward compatibility prop telemetry if vehicles is empty
   const effectiveVehicles: FleetMap =
@@ -453,7 +458,7 @@ export const ShuttleMap: React.FC<ShuttleMapProps> = ({
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1001] bg-slate-900/95 border border-amber-500/40 text-amber-300 px-4 py-2.5 rounded-xl shadow-xl backdrop-blur-md flex items-center gap-2 text-xs font-medium pointer-events-none">
           <span className="flex h-2 w-2 rounded-full bg-amber-400" />
           <span>
-            No GPS coordinates recorded for {selectedVehicleId} yet. Showing map overview.
+            No GPS coordinates recorded for {getVehicleDisplayName(selectedVehicleId!, vehicleLabels)} yet. Showing map overview.
           </span>
         </div>
       )}
@@ -474,6 +479,7 @@ export const ShuttleMap: React.FC<ShuttleMapProps> = ({
                   ? Object.keys(effectiveVehicles)
                   : ['EV-01']
             }
+            vehicleLabels={vehicleLabels}
             selectedVehicleId={selectedVehicleId}
             onSelectVehicle={onSelectVehicle || (() => {})}
             activeTrip={activeTrip}
@@ -563,6 +569,7 @@ export const ShuttleMap: React.FC<ShuttleMapProps> = ({
             <AnimatedVehicleMarker
               key={v.vehicle_id}
               vehicle={v}
+              vehicleLabel={getVehicleDisplayName(v.vehicle_id, vehicleLabels)}
               isSelected={isSelected}
               isOnline={isOnline}
               onSelectVehicle={onSelectVehicle}

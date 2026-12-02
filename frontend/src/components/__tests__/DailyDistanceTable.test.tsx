@@ -497,5 +497,51 @@ describe('DailyDistanceTable', () => {
       expect(screen.getAllByText(/วันนี้ยังไม่มีการเดินทาง/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/พบล่าสุด: เมื่อวาน 17:30 น\./i).length).toBeGreaterThan(0);
     });
+
+    it('displays database license plate label and supports searching by license plate', () => {
+      const now = 100000;
+      const metrics: DailyMetricsMap = {
+        'shuttle-01': {
+          vehicle_id: 'shuttle-01',
+          date: '2026-10-26',
+          total_distance_km: 12.5,
+          max_speed_kmh: 35,
+          avg_speed_kmh: 22,
+          active_minutes: 30,
+          last_updated_at: new Date().toISOString(),
+        },
+        'shuttle-02': {
+          vehicle_id: 'shuttle-02',
+          date: '2026-10-26',
+          total_distance_km: 8.0,
+          max_speed_kmh: 30,
+          avg_speed_kmh: 18,
+          active_minutes: 20,
+          last_updated_at: new Date().toISOString(),
+        },
+      };
+
+      render(
+        <DailyDistanceTable
+          dailyMetrics={metrics}
+          vehicles={{}}
+          lastSeenMap={{ 'shuttle-01': now - 1000, 'shuttle-02': now - 1000 }}
+          selectedVehicleId={null}
+          onOpenVehicleMap={vi.fn()}
+          vehicleLabels={{ 'shuttle-01': '30-1234 ชม' }}
+          now={now}
+        />
+      );
+
+      // Registered vehicle displays license plate; unregistered falls back to vehicle_id
+      expect(screen.getAllByText('30-1234 ชม').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('shuttle-02').length).toBeGreaterThan(0);
+
+      // Searching by license plate filters down to shuttle-01
+      const searchInput = screen.getByPlaceholderText(/ค้นหาหมายเลขรถ/i);
+      fireEvent.change(searchInput, { target: { value: '1234 ชม' } });
+      expect(screen.getByTestId('vehicle-row-shuttle-01')).toBeInTheDocument();
+      expect(screen.queryByTestId('vehicle-row-shuttle-02')).toBeNull();
+    });
   });
 });

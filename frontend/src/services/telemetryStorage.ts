@@ -45,21 +45,41 @@ export async function fetchLastKnownTelemetry(): Promise<FleetMap> {
   if (!supabase) return {};
 
   try {
-    // 1. Try querying latest_vehicle_telemetry view first (which does DISTINCT ON per vehicle)
-    let data: any[] | null = null;
+    // 1. Discover fleet vehicle IDs from the primary `vehicles` registry table (O(number of vehicles))
+    const knownIds = new Set<string>();
     try {
-      const viewRes = await supabase
-        .from('latest_vehicle_telemetry')
-        .select('vehicle_id, lat, lng, speed, heading, recorded_at');
-      if (viewRes && !viewRes.error && Array.isArray(viewRes.data) && viewRes.data.length > 0) {
-        data = viewRes.data;
+      const vehiclesRes = await supabase.from('vehicles').select('vehicle_id');
+      if (vehiclesRes && !vehiclesRes.error && Array.isArray(vehiclesRes.data)) {
+        for (const row of vehiclesRes.data as Array<{ vehicle_id?: string | null }>) {
+          const id = typeof row.vehicle_id === 'string' ? row.vehicle_id.trim() : '';
+          if (id) knownIds.add(id);
+        }
       }
     } catch {
-      // view might not exist in mock or non-migrated environment
+      // Ignore discovery errors and fall back to recent telemetry_logs
     }
 
-    if (!data) {
-      // 2. Fallback to querying telemetry_logs
+    // 2. Fetch the single latest telemetry row per registered vehicle using the (vehicle_id, recorded_at DESC) index
+    let data: any[] = [];
+    if (knownIds.size > 0) {
+      const perVehicleResults = await Promise.allSettled(
+        Array.from(knownIds).map((id) =>
+          supabase
+            .from('telemetry_logs')
+            .select('vehicle_id, lat, lng, speed, heading, recorded_at')
+            .eq('vehicle_id', id)
+            .order('recorded_at', { ascending: false })
+            .limit(1)
+        )
+      );
+
+      for (const res of perVehicleResults) {
+        if (res.status === 'fulfilled' && res.value && !res.value.error && Array.isArray(res.value.data)) {
+          data.push(...res.value.data);
+        }
+      }
+    } else {
+      // 3. Fallback when `vehicles` table is empty or unpopulated: scan latest 100 telemetry_logs
       const { data: logsData, error } = await supabase
         .from('telemetry_logs')
         .select('vehicle_id, lat, lng, speed, heading, recorded_at')

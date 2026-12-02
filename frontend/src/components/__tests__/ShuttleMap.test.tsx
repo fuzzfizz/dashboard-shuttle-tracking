@@ -494,4 +494,13 @@ describe('ShuttleMap', () => {
     expect(container.innerHTML).toContain('EV-01');
     expect(container.innerHTML).toContain('No GPS coordinates recorded for UNKNOWN_BUS yet');
   });
+
+  it('renders custom license plate on marker while keeping SVG gradient ID tied to technical vehicle_id', () => {
+    const icon = createVehicleIcon(90, true, 'shuttle-01', true, '30-1234 ชม');
+    const html = icon.options.html as string;
+
+    expect(html).toContain('30-1234 ชม');
+    expect(html).toContain('headlight-glow-shuttle-01');
+    expect(html).not.toContain('>shuttle-01<');
+  });
 });

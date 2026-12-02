@@ -12,6 +12,7 @@ import {
 
 export interface AnimatedVehicleMarkerProps {
   vehicle: TelemetryPayload;
+  vehicleLabel?: string;
   isSelected?: boolean;
   isOnline?: boolean;
   onSelectVehicle?: (vehicleId: string) => void;
@@ -24,6 +25,7 @@ export interface AnimatedVehicleMarkerProps {
  */
 export const AnimatedVehicleMarker: React.FC<AnimatedVehicleMarkerProps> = ({
   vehicle,
+  vehicleLabel,
   isSelected = false,
   isOnline = true,
   onSelectVehicle,
@@ -168,7 +170,8 @@ export const AnimatedVehicleMarker: React.FC<AnimatedVehicleMarkerProps> = ({
     cumulativeHeadingRef.current,
     isSelected,
     vehicle.vehicle_id,
-    isOnline
+    isOnline,
+    vehicleLabel
   );
 
   return (

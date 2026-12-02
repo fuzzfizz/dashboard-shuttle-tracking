@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import { useShuttleTelemetry } from './hooks/useShuttleTelemetry';
 import { useDailyMetrics } from './hooks/useDailyMetrics';
 import { useVehicleTripRoute } from './hooks/useVehicleTripRoute';
+import { useVehicleRegistry } from './hooks/useVehicleRegistry';
 import { ShuttleMap, DEFAULT_CENTER } from './components/ShuttleMap';
 import { TelemetryHUD } from './components/TelemetryHUD';
 import { DailyDistanceTable } from './components/DailyDistanceTable';
@@ -30,6 +31,7 @@ function OperationalDashboard() {
   } = useShuttleTelemetry();
 
   const { dailyMetrics, past7DayRecords, hourlyDistanceMap } = useDailyMetrics(vehicles);
+  const { vehicleLabels, resolveVehicleLabel } = useVehicleRegistry();
   const {
     trips,
     actualPaths,
@@ -71,19 +73,22 @@ function OperationalDashboard() {
   const vehicleList = useMemo(() => {
     const listMap = new Map<string, string>();
     // 1. Populate real vehicles queried from database
-    dbVehicles.forEach((v) => listMap.set(v.id, v.name));
+    dbVehicles.forEach((v) => {
+      const mapped = vehicleLabels[v.id]?.trim();
+      listMap.set(v.id, mapped || v.name);
+    });
     // 2. Include live telemetry vehicles currently reporting
     Object.keys(vehicles).forEach((id) => {
       if (!listMap.has(id)) {
-        listMap.set(id, id);
+        listMap.set(id, resolveVehicleLabel(id));
       }
     });
     // 3. Include currently selected vehicle if specified
     if (selectedVehicleId && !listMap.has(selectedVehicleId)) {
-      listMap.set(selectedVehicleId, selectedVehicleId);
+      listMap.set(selectedVehicleId, resolveVehicleLabel(selectedVehicleId));
     }
     return Array.from(listMap.entries()).map(([id, name]) => ({ id, name }));
-  }, [dbVehicles, telemetryVehicleIds, selectedVehicleId]);
+  }, [dbVehicles, telemetryVehicleIds, selectedVehicleId, vehicleLabels, resolveVehicleLabel]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -227,7 +232,7 @@ function OperationalDashboard() {
                       className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 dark:text-emerald-300 dark:border-emerald-800 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
                       title="กลับสู่มุมมองรถทั้งหมด"
                     >
-                      <span>กำลังดู: <strong className="font-mono">{selectedVehicleId}</strong></span>
+                      <span>กำลังดู: <strong className="font-mono">{resolveVehicleLabel(selectedVehicleId)}</strong></span>
                       <span className="text-[10px] bg-emerald-200/70 dark:bg-emerald-800/80 px-1.5 py-0.5 rounded font-sans">✕ ดูรถทั้งหมด</span>
                     </button>
                   )}
@@ -292,6 +297,7 @@ function OperationalDashboard() {
                   isCalculatingRoute={isCalculatingRoute}
                   routeError={routeError}
                   vehicleIds={vehicleList.map((v) => v.id)}
+                  vehicleLabels={vehicleLabels}
                 />
               </div>
 
@@ -307,7 +313,7 @@ function OperationalDashboard() {
                       <div>
                         <h1 className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-tight">ระบบติดตามรถรับ-ส่ง</h1>
                         <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-sans leading-tight">
-                          {selectedVehicleId ? `กำลังติดตาม ${selectedVehicleId}` : `ออนไลน์ ${fleetStats.onlineVehicles} / ${fleetStats.totalVehicles}`}
+                          {selectedVehicleId ? `กำลังติดตาม ${resolveVehicleLabel(selectedVehicleId)}` : `ออนไลน์ ${fleetStats.onlineVehicles} / ${fleetStats.totalVehicles}`}
                         </p>
                       </div>
                     </div>
@@ -356,6 +362,7 @@ function OperationalDashboard() {
                       isOnline={isOnline}
                       now={now}
                       dailyDistanceKm={selectedVehicleId ? dailyMetrics[selectedVehicleId]?.total_distance_km : undefined}
+                      vehicleLabel={selectedVehicleId ? resolveVehicleLabel(selectedVehicleId) : undefined}
                       onClose={() => setSelectedVehicleId(null)}
                     />
                   )}
@@ -372,6 +379,7 @@ function OperationalDashboard() {
               lastSeenMap={lastSeenMap}
               past7DayRecords={past7DayRecords}
               hourlyDistanceMap={hourlyDistanceMap}
+              vehicleLabels={vehicleLabels}
               now={now}
             />
           )}
@@ -385,6 +393,7 @@ function OperationalDashboard() {
                 lastSeenMap={lastSeenMap}
                 selectedVehicleId={selectedVehicleId}
                 onOpenVehicleMap={handleOpenVehicleMap}
+                vehicleLabels={vehicleLabels}
                 now={now}
               />
             </section>

@@ -8,6 +8,7 @@ import {
 } from './historicalDateUtils';
 import { HistoricalPoint, HistoricalTripSummary } from '../types/historical';
 import { DailyRecordItem } from './analyticsCalculator';
+import { fetchVehicleLabels, getVehicleDisplayName } from './vehicleRegistryService';
 
 
 export async function fetchHistoricalTripData(
@@ -115,7 +116,19 @@ export async function fetchHistoricalVehicles(): Promise<Array<{ id: string; nam
   if (!supabase) return [];
 
   try {
-    // 1. Query unique vehicle_ids from daily_vehicle_metrics
+    // 1. Primary source: `vehicles` registry table (O(number of vehicles), avoids scanning daily_vehicle_metrics)
+    const labels = await fetchVehicleLabels();
+    const registeredIds = Object.keys(labels);
+    if (registeredIds.length > 0) {
+      return registeredIds
+        .map((id) => ({
+          id,
+          name: getVehicleDisplayName(id, labels),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    // 2. Fallback when `vehicles` is empty: query unique vehicle_ids from daily_vehicle_metrics
     const { data: metricsData, error: metricsError } = await supabase
       .from('daily_vehicle_metrics')
       .select('vehicle_id');
@@ -127,7 +140,7 @@ export async function fetchHistoricalVehicles(): Promise<Array<{ id: string; nam
       });
     }
 
-    // 2. Fallback to telemetry_logs if daily_vehicle_metrics has no entries
+    // 3. Fallback to telemetry_logs if daily_vehicle_metrics also has no entries
     if (idsSet.size === 0) {
       const { data: logsData } = await supabase
         .from('telemetry_logs')

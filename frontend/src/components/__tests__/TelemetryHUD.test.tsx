@@ -185,4 +185,27 @@ describe('TelemetryHUD', () => {
     expect(screen.getByText('11.50')).toBeInTheDocument();
     expect(screen.getByText('mile')).toBeInTheDocument();
   });
+
+  it('displays vehicleLabel instead of raw vehicle_id when provided', () => {
+    const telemetry = {
+      vehicle_id: 'shuttle-01',
+      lat: 13.7563,
+      lng: 100.5018,
+      speed: 25.0,
+      heading: 0,
+      timestamp: Date.now(),
+    };
+
+    render(
+      <TelemetryHUD
+        telemetry={telemetry}
+        status="connected"
+        lastSeen={Date.now()}
+        vehicleLabel="30-1234 ชม"
+      />
+    );
+
+    expect(screen.getByText('30-1234 ชม')).toBeInTheDocument();
+    expect(screen.queryByText('shuttle-01')).toBeNull();
+  });
 });

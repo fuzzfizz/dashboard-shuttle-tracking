@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { DailyMetricsMap } from '../types/metrics';
 import { FleetMap } from '../types/telemetry';
+import { VehicleLabelMap } from '../types/vehicle';
+import { getVehicleDisplayName } from '../services/vehicleRegistryService';
 import {
   computeVehicleComparisonForTimeframe,
   computeTimeframeTrendData,
@@ -26,6 +28,7 @@ export interface FleetDistanceAnalyticsCardProps {
   past7DayRecords?: DailyRecordItem[];
   hourlyDistanceMap?: Record<string, Record<number, number>>;
   now?: number;
+  vehicleLabels?: VehicleLabelMap;
   className?: string;
 }
 
@@ -34,6 +37,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
   vehicles,
   past7DayRecords,
   now,
+  vehicleLabels,
   className,
 }) => {
   const [timeframe, setTimeframe] = useState<AnalyticsTimeframe>('today');
@@ -258,7 +262,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                 <option value="all">ทุกคัน</option>
                 {uniqueVehicleIds.map((vId) => (
                   <option key={vId} value={vId}>
-                    {vId}
+                    {getVehicleDisplayName(vId, vehicleLabels)}
                   </option>
                 ))}
               </select>
@@ -273,7 +277,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                 <div className="flex items-center gap-2 min-w-0">
                   <Bus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="truncate">
-                    {selectedVehicleId === 'all' ? 'ทุกคัน' : selectedVehicleId}
+                    {selectedVehicleId === 'all' ? 'ทุกคัน' : getVehicleDisplayName(selectedVehicleId, vehicleLabels)}
                   </span>
                 </div>
                 <ChevronDown
@@ -328,7 +332,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <span className="font-mono">{vId}</span>
+                          <span className="font-mono">{getVehicleDisplayName(vId, vehicleLabels)}</span>
                         </div>
                         {isSelected && (
                           <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -358,6 +362,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                 items={comparisonData.items}
                 avgDistanceKm={comparisonData.avgDistanceKm}
                 selectedVehicleId={selectedVehicleId}
+                vehicleLabels={vehicleLabels}
               />
             </div>
 

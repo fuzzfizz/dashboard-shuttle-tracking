@@ -15,6 +15,8 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { TripLocation, VehicleTrip, MapPinMode, TripRoundStage } from '../types/trip';
+import { VehicleLabelMap } from '../types/vehicle';
+import { getVehicleDisplayName } from '../services/vehicleRegistryService';
 import { calculateTripProgressMetrics } from '../services/tripMetricsService';
 
 export const POPULAR_LOCATIONS: Array<{ name: string; lat: number; lng: number }> = [
@@ -43,6 +45,7 @@ export function parseCoordinateString(text: string): { lat: number; lng: number 
 
 export interface TripTestPanelProps {
   vehicleIds: string[];
+  vehicleLabels?: VehicleLabelMap;
   selectedVehicleId: string | null;
   onSelectVehicle: (id: string) => void;
   activeTrip?: VehicleTrip;
@@ -60,6 +63,7 @@ export interface TripTestPanelProps {
 
 export const TripTestPanel: React.FC<TripTestPanelProps> = ({
   vehicleIds,
+  vehicleLabels,
   selectedVehicleId,
   onSelectVehicle,
   activeTrip,
@@ -234,7 +238,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
               >
                 {vehicleIds.map((id) => (
                   <option key={id} value={id}>
-                    {id}
+                    {getVehicleDisplayName(id, vehicleLabels)}
                   </option>
                 ))}
               </select>
@@ -364,7 +368,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
                   <span>ข้อมูลระยะทางและเวลา</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 font-mono text-[10px] font-semibold">
-                  {activeTrip.vehicleId}
+                  {getVehicleDisplayName(activeTrip.vehicleId, vehicleLabels)}
                 </span>
               </div>
 

@@ -66,6 +66,7 @@ export function startWorker(options = {}) {
   const emitter = new EventEmitter();
   const latestTelemetryMap = new Map();
   const vehicleState = new Map();
+  const registeredVehicles = new Set();
   let totalPacketsReceived = 0;
   let connectionStatus = 'connecting';
   let activeBroker = null;
@@ -270,6 +271,24 @@ export function startWorker(options = {}) {
   // Background timer to flush idle vehicles every 5 seconds
   const flushInterval = setInterval(flushAllVehicles, 5000);
 
+  function ensureVehicleRegistered(vehicle_id) {
+    if (!supabase || !vehicle_id || registeredVehicles.has(vehicle_id)) return;
+    registeredVehicles.add(vehicle_id);
+
+    supabase
+      .from('vehicles')
+      .upsert(
+        { vehicle_id, license_plate: vehicle_id },
+        { onConflict: 'vehicle_id', ignoreDuplicates: true }
+      )
+      .then(({ error }) => {
+        if (error) {
+          registeredVehicles.delete(vehicle_id);
+          console.warn(`[Worker] Auto-register vehicle warning for ${vehicle_id}:`, error.message);
+        }
+      });
+  }
+
   async function handleIncomingMessage(topicReceived, message) {
     try {
       totalPacketsReceived++;
@@ -290,6 +309,8 @@ export function startWorker(options = {}) {
       if (!vehicle_id || lat === null || lng === null) {
         return;
       }
+
+      ensureVehicleRegistered(vehicle_id);
 
       const now = Date.now();
       const today = getBangkokDate(now);

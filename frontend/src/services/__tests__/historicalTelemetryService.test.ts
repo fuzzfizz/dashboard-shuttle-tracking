@@ -4,6 +4,7 @@ import {
   fetchTodayHourlyDistanceMap,
   fetchHistoricalMetricsRange,
   fetchTimeframeVehicleMetrics,
+  fetchHistoricalVehicles,
 } from '../historicalTelemetryService';
 import * as supabaseClientModule from '../supabaseClient';
 
@@ -399,6 +400,41 @@ describe('historicalTelemetryService', () => {
       expect(result).toEqual([]);
       expect(mockQueryBuilder.gte).toHaveBeenCalled();
       expect(mockQueryBuilder.lte).toHaveBeenCalled();
+    });
+  });
+
+  describe('fetchHistoricalVehicles', () => {
+    it('uses vehicles registry as primary source without scanning daily_vehicle_metrics when populated', async () => {
+      const queriedTables: string[] = [];
+      const mockSupabase = {
+        from: vi.fn((table: string) => {
+          queriedTables.push(table);
+          if (table === 'vehicles') {
+            return {
+              select: vi.fn().mockResolvedValue({
+                data: [
+                  { vehicle_id: 'shuttle-02', license_plate: 'ขค-5678' },
+                  { vehicle_id: 'shuttle-01', license_plate: 'กข-1234' },
+                ],
+                error: null,
+              }),
+            };
+          }
+          return {
+            select: vi.fn().mockResolvedValue({ data: [], error: null }),
+          };
+        }),
+      } as any;
+
+      vi.spyOn(supabaseClientModule, 'getSupabaseClient').mockReturnValue(mockSupabase);
+
+      const result = await fetchHistoricalVehicles();
+
+      expect(queriedTables).toEqual(['vehicles']);
+      expect(result).toEqual([
+        { id: 'shuttle-01', name: 'กข-1234' },
+        { id: 'shuttle-02', name: 'ขค-5678' },
+      ]);
     });
   });
 });

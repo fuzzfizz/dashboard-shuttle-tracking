@@ -129,5 +129,58 @@ describe('telemetryStorage', () => {
       const result = await fetchLastKnownTelemetry();
       expect(result).toEqual({});
     });
+
+    it('queries the latest 1 row per vehicle from telemetry_logs using vehicles as the primary source (no daily_vehicle_metrics scan)', async () => {
+      vi.spyOn(supabaseClientModule, 'isSupabaseConfigured').mockReturnValue(true);
+
+      const perVehicleEqCalls: string[] = [];
+      const queriedTables: string[] = [];
+      const mockFrom = vi.fn((table: string) => {
+        queriedTables.push(table);
+        if (table === 'vehicles') {
+          return {
+            select: vi.fn().mockResolvedValue({
+              data: [{ vehicle_id: 'shuttle-01' }, { vehicle_id: 'shuttle-02' }],
+              error: null,
+            }),
+          };
+        }
+        // telemetry_logs
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn((_col: string, id: string) => {
+              perVehicleEqCalls.push(id);
+              return {
+                order: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue({
+                    data: [
+                      {
+                        vehicle_id: id,
+                        lat: id === 'shuttle-01' ? 18.79 : 18.80,
+                        lng: 98.98,
+                        speed: 25,
+                        heading: 90,
+                        recorded_at: '2026-12-02T03:00:00.000Z',
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              };
+            }),
+          }),
+        };
+      });
+
+      vi.spyOn(supabaseClientModule, 'getSupabaseClient').mockReturnValue({ from: mockFrom } as any);
+
+      const result = await fetchLastKnownTelemetry();
+
+      expect(queriedTables).not.toContain('daily_vehicle_metrics');
+      expect(perVehicleEqCalls.sort()).toEqual(['shuttle-01', 'shuttle-02']);
+      expect(Object.keys(result).sort()).toEqual(['shuttle-01', 'shuttle-02']);
+      expect(result['shuttle-01'].lat).toBe(18.79);
+      expect(result['shuttle-02'].lat).toBe(18.80);
+    });
   });
 });

@@ -13,6 +13,7 @@ export interface TelemetryHUDProps {
   className?: string;
   dailyDistanceKm?: number;
   distanceUnit?: 'km' | 'mile';
+  vehicleLabel?: string;
   onClose?: () => void;
 }
 
@@ -27,6 +28,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
   className,
   dailyDistanceKm,
   distanceUnit = 'km',
+  vehicleLabel,
   onClose,
 }) => {
   const getStatusColor = (s: ConnectionStatus) => {
@@ -100,7 +102,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
                 <Bus className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span className="font-mono tabular-nums">
                   {telemetry
-                    ? telemetry.vehicle_id
+                    ? (vehicleLabel?.trim() || telemetry.vehicle_id)
                     : `Overview (${fleetStats?.onlineVehicles ?? totalVehicles ?? 0} online)`}
                 </span>
               </div>

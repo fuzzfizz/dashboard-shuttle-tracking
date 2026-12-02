@@ -286,6 +286,7 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
             traversedPoints={traversedPoints}
             currentPoint={currentPoint}
             isLoading={isLoading}
+            vehicleLabel={effectiveVehicleList.find((v) => v.id === selectedVehicleId)?.name || selectedVehicleId}
           />
           <ReplayPlayerBar
             variant="floating"
@@ -339,7 +340,7 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
           <div className="order-3 sm:order-2 w-full sm:w-auto sm:mr-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
             {selectedVehicleId && (
               <span className="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 whitespace-nowrap shrink-0">
-                {selectedVehicleId}
+                {effectiveVehicleList.find((v) => v.id === selectedVehicleId)?.name || selectedVehicleId}
               </span>
             )}
             {selectedDate && (
@@ -370,6 +371,7 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
               traversedPoints={traversedPoints}
               currentPoint={currentPoint}
               isLoading={isLoading}
+              vehicleLabel={effectiveVehicleList.find((v) => v.id === selectedVehicleId)?.name || selectedVehicleId}
             />
           </div>
 
