@@ -77,19 +77,22 @@ describe('App Integration', () => {
     expect(container.querySelector('.leaflet-container')).not.toBeNull();
   });
 
-  it('renders #fleet-analytics as a full-width bottom section containing DailyDistanceTable', () => {
+  it('renders #fleet-analytics (DailyDistanceTable) before FleetDistanceAnalyticsCard below the live map', () => {
     const { container } = render(<App />);
     const analyticsSection = container.querySelector('#fleet-analytics');
+    const analyticsCard = screen.getByRole('region', { name: /Fleet Mileage Analytics Card/i });
+
     expect(analyticsSection).toBeInTheDocument();
     expect(analyticsSection).toHaveClass('w-full');
     expect(screen.getByText('Daily Distance')).toBeInTheDocument();
-  });
-
-  it('renders FleetDistanceAnalyticsCard between the live map and daily distance table in Layout Option A', () => {
-    render(<App />);
-    expect(screen.getByRole('region', { name: /Fleet Mileage Analytics Card/i })).toBeInTheDocument();
+    expect(analyticsCard).toBeInTheDocument();
     expect(screen.getByText('Distance Analytics')).toBeInTheDocument();
     expect(screen.getByText('Vehicle Comparison')).toBeInTheDocument();
+
+    // Daily Distance table appears before Distance Analytics charts in DOM order
+    expect(
+      analyticsSection!.compareDocumentPosition(analyticsCard) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('does not render an analytics shortcut button in the header', () => {

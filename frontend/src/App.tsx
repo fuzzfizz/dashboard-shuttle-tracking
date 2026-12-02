@@ -352,20 +352,7 @@ function OperationalDashboard() {
             </div>
           </div>
 
-          {/* Unified Fleet Distance Analytics Card (Option A) */}
-          {!isMapFullscreen && (
-            <FleetDistanceAnalyticsCard
-              dailyMetrics={dailyMetrics}
-              vehicles={vehicles}
-              lastSeenMap={lastSeenMap}
-              past7DayRecords={past7DayRecords}
-              hourlyDistanceMap={hourlyDistanceMap}
-              vehicleLabels={vehicleLabels}
-              now={now}
-            />
-          )}
-
-          {/* Full-Width Bottom Analytics Table */}
+          {/* Full-Width Operational Daily Distance Table */}
           {!isMapFullscreen && (
             <section id="fleet-analytics" className="w-full">
               <DailyDistanceTable
@@ -378,6 +365,19 @@ function OperationalDashboard() {
                 now={now}
               />
             </section>
+          )}
+
+          {/* Unified Fleet Distance Analytics Card */}
+          {!isMapFullscreen && (
+            <FleetDistanceAnalyticsCard
+              dailyMetrics={dailyMetrics}
+              vehicles={vehicles}
+              lastSeenMap={lastSeenMap}
+              past7DayRecords={past7DayRecords}
+              hourlyDistanceMap={hourlyDistanceMap}
+              vehicleLabels={vehicleLabels}
+              now={now}
+            />
           )}
         </main>
       ) : (
