@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Calendar,
   Bus,
   RefreshCw,
   Route,
@@ -17,6 +16,7 @@ import {
   getBangkokMinRetentionDate,
   shiftBangkokDate,
 } from '../services/historicalDateUtils';
+import { ReplayDatePicker } from './ReplayDatePicker';
 
 interface ReplayToolbarProps {
   selectedDate: string;
@@ -58,7 +58,7 @@ export const ReplayToolbar: React.FC<ReplayToolbarProps> = ({
   const maxDate = getBangkokDate();
 
   return (
-    <div className="relative z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 py-2.5 sm:px-4 sm:py-3 md:px-6 lg:px-8 transition-colors">
+    <div className="relative z-[1150] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 py-2.5 sm:px-4 sm:py-3 md:px-6 lg:px-8 transition-colors">
       <div className="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
         {/* Left: Selectors (Date & Vehicle) & Refresh Button */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
@@ -75,18 +75,12 @@ export const ReplayToolbar: React.FC<ReplayToolbarProps> = ({
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <div className="flex-1 sm:flex-none flex items-center gap-2 bg-white dark:bg-slate-800/90 border border-slate-200/90 dark:border-slate-700/80 rounded-xl px-2.5 sm:px-3 py-2 sm:py-1.5 shadow-xs min-h-[42px] sm:min-h-0 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
-              <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <input
-                type="date"
-                value={selectedDate}
-                min={minDate}
-                max={maxDate}
-                onChange={(e) => onDateChange(e.target.value)}
-                className="bg-transparent text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 outline-none cursor-pointer w-full"
-                aria-label="Select Date"
-              />
-            </div>
+            <ReplayDatePicker
+              selectedDate={selectedDate}
+              minDate={minDate}
+              maxDate={maxDate}
+              onDateChange={onDateChange}
+            />
 
             <button
               type="button"
