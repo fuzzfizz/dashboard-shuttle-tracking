@@ -319,7 +319,6 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
         selectedVehicleId={selectedVehicleId}
         onVehicleChange={handleVehicleChange}
         vehicleList={effectiveVehicleList}
-        summary={summary}
         isLoading={isLoading}
         onRefresh={refetch}
       />

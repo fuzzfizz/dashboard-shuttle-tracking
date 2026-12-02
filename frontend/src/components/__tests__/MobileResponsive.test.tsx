@@ -111,16 +111,6 @@ describe('Mobile Responsive Ergonomics & Clarity', () => {
         selectedVehicleId="BUS-01"
         onVehicleChange={vi.fn()}
         vehicleList={[{ id: 'BUS-01', name: 'Shuttle 1' }]}
-        summary={{
-          vehicle_id: 'BUS-01',
-          date: '2026-11-03',
-          total_distance_km: 30.2,
-          max_speed_kmh: 50,
-          avg_speed_kmh: 25,
-          total_points: 1200,
-          start_time: '2026-11-03T01:00:00Z',
-          end_time: '2026-11-03T08:00:00Z',
-        }}
         isLoading={false}
         onRefresh={onRefresh}
       />

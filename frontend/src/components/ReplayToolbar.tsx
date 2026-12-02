@@ -2,15 +2,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Bus,
   RefreshCw,
-  Route,
-  MapPin,
-  Gauge,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
   Check,
 } from 'lucide-react';
-import { HistoricalTripSummary } from '../types/historical';
 import {
   getBangkokDate,
   getBangkokMinRetentionDate,
@@ -24,7 +20,6 @@ interface ReplayToolbarProps {
   selectedVehicleId: string;
   onVehicleChange: (id: string) => void;
   vehicleList: Array<{ id: string; name: string }>;
-  summary: HistoricalTripSummary;
   isLoading: boolean;
   onRefresh: () => void;
 }
@@ -35,7 +30,6 @@ export const ReplayToolbar: React.FC<ReplayToolbarProps> = ({
   selectedVehicleId,
   onVehicleChange,
   vehicleList,
-  summary,
   isLoading,
   onRefresh,
 }) => {
@@ -180,28 +174,6 @@ export const ReplayToolbar: React.FC<ReplayToolbarProps> = ({
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-500' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
-        </div>
-
-        {/* Right: Summary Badge */}
-        <div className="flex items-center justify-between sm:justify-start gap-2.5 lg:gap-3 px-3 lg:px-4 py-2 sm:py-1.5 lg:py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-xs lg:text-sm text-emerald-700 dark:text-emerald-300 font-medium w-full lg:w-auto shadow-xs flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <Route className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>
-              Distance: <strong className="font-semibold font-mono">{(summary?.total_distance_km ?? 0).toFixed(1)} km</strong>
-            </span>
-          </div>
-          <span className="text-emerald-300 dark:text-emerald-700 hidden sm:inline">|</span>
-          <div className="flex items-center gap-1.5">
-            <Gauge className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>
-              Max Speed: <strong className="font-semibold font-mono">{(summary?.max_speed_kmh ?? 0).toFixed(1)} km/h</strong>
-            </span>
-          </div>
-          <span className="text-emerald-300 dark:text-emerald-700 hidden sm:inline">|</span>
-          <div className="flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="font-mono">{(summary?.total_points ?? 0).toLocaleString()} pts</span>
-          </div>
         </div>
       </div>
     </div>

@@ -13,18 +13,7 @@ describe('ReplayToolbar', () => {
     { id: 'shuttle-02', name: 'Shuttle 2' },
   ];
 
-  const defaultSummary = {
-    vehicle_id: 'shuttle-01',
-    date: '2026-10-28',
-    total_distance_km: 24.8,
-    max_speed_kmh: 45.2,
-    avg_speed_kmh: 22.1,
-    total_points: 1420,
-    start_time: '2026-10-28T01:00:00Z',
-    end_time: '2026-10-28T10:00:00Z',
-  };
-
-  it('renders date picker, vehicle selector, and summary stats', () => {
+  it('renders date picker and vehicle selector cleanly without redundant distance summary badge', () => {
     render(
       <ReplayToolbar
         selectedDate="2026-10-28"
@@ -32,7 +21,6 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={vi.fn()}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={vi.fn()}
       />
@@ -40,8 +28,8 @@ describe('ReplayToolbar', () => {
 
     expect(screen.getByDisplayValue('2026-10-28')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Shuttle 1')).toBeInTheDocument();
-    expect(screen.getByText(/24.8/)).toBeInTheDocument();
-    expect(screen.getByText(/1,420 pts/)).toBeInTheDocument();
+    expect(screen.queryByText(/pts/i)).toBeNull();
+    expect(screen.queryByText(/Max Speed:/i)).toBeNull();
   });
 
   it('triggers onDateChange when date is modified', () => {
@@ -53,7 +41,6 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={vi.fn()}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={vi.fn()}
       />
@@ -74,7 +61,6 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={onVehicleChange}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={vi.fn()}
       />
@@ -95,7 +81,6 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={vi.fn()}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={onRefresh}
       />
@@ -116,7 +101,6 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={vi.fn()}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={vi.fn()}
       />
@@ -140,7 +124,6 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={vi.fn()}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={vi.fn()}
       />
@@ -170,7 +153,6 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={vi.fn()}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={vi.fn()}
       />
@@ -186,7 +168,6 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={vi.fn()}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={vi.fn()}
       />
@@ -196,8 +177,7 @@ describe('ReplayToolbar', () => {
     expect(screen.getByRole('button', { name: 'Previous day' })).not.toBeDisabled();
   });
 
-
-  it('renders 14-day retention label and summary metrics including max speed', () => {
+  it('renders 14-day retention label', () => {
     render(
       <ReplayToolbar
         selectedDate="2026-10-28"
@@ -205,13 +185,11 @@ describe('ReplayToolbar', () => {
         selectedVehicleId="shuttle-01"
         onVehicleChange={vi.fn()}
         vehicleList={vehicles}
-        summary={defaultSummary}
         isLoading={false}
         onRefresh={vi.fn()}
       />
     );
 
     expect(screen.getByText('14-day retention')).toBeInTheDocument();
-    expect(screen.getByText(/45.2 km\/h/)).toBeInTheDocument();
   });
 });
