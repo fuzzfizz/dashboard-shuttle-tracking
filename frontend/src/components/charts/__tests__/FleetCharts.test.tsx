@@ -203,4 +203,13 @@ describe('Fleet Sub-Charts', () => {
     expect(tooltip).toHaveTextContent('Month: Nov');
     expect(tooltip).toHaveTextContent('420.5 km');
   });
+
+  it('displays Max: 0.0 km in HourlyActivityChart when all hours have 0 distance', () => {
+    const emptyHours = [
+      { hour: 7, hourLabel: '07:00', intensity: 0, distanceKm: 0, isPeak: true },
+      { hour: 8, hourLabel: '08:00', intensity: 0, distanceKm: 0, isPeak: true },
+    ];
+    render(<HourlyActivityChart hours={emptyHours} />);
+    expect(screen.getByText('Max: 0.0 km')).toBeInTheDocument();
+  });
 });

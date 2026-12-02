@@ -180,6 +180,18 @@ describe('analyticsCalculator', () => {
     expect(hour9?.distanceKm).toBe(5.0);
   });
 
+  it('expands hourly range beyond 06:00-20:00 when telemetry exists in early morning or late night', () => {
+    const hourlyMap = {
+      'shuttle-01': { 5: 1.2, 22: 3.4 },
+    };
+
+    const points = computeHourlyActivityData(hourlyMap, 'shuttle-01');
+    expect(points[0].hour).toBe(5);
+    expect(points[0].distanceKm).toBe(1.2);
+    expect(points[points.length - 1].hour).toBe(22);
+    expect(points[points.length - 1].distanceKm).toBe(3.4);
+  });
+
   describe('Multi-Timeframe Analytics', () => {
     const mockDaily: DailyMetricsMap = {
       'BUS-01': {

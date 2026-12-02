@@ -55,25 +55,27 @@ describe('FleetDistanceAnalyticsCard', () => {
     expect(screen.getAllByText(/BUS-01/i).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders both VehicleComparisonChart and Trend7DayChart side-by-side without HourlyActivityChart', () => {
+  it('renders VehicleComparisonChart and HourlyActivityChart on default Today tab without duplicating Week trend', () => {
     render(
       <FleetDistanceAnalyticsCard
         dailyMetrics={mockDailyMetrics}
         vehicles={mockVehicles}
         lastSeenMap={{}}
+        hourlyDistanceMap={{
+          'BUS-01': { 8: 6.4, 9: 3.2 },
+          'BUS-02': { 8: 2.1 },
+        }}
       />
     );
 
-    // Both panels visible simultaneously by default (Today comparison + 7-day trend)
+    // Both panels visible simultaneously by default (Today comparison + Hourly Distance Trend)
     expect(screen.getByText('Vehicle Comparison')).toBeInTheDocument();
     expect(screen.getByText('Distance Trend')).toBeInTheDocument();
-    expect(screen.getByText('Last 7 Days')).toBeInTheDocument();
+    expect(screen.getByText('Today (Hourly)')).toBeInTheDocument();
     expect(screen.getAllByText('BUS-01').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Total Fleet Distance/i)).toBeInTheDocument();
-
-    // Hourly activity chart is removed
-    expect(screen.queryByText(/Hourly Activity/i)).toBeNull();
-    expect(screen.queryByText(/Fleet Hourly Activity/i)).toBeNull();
+    expect(screen.getByText(/Fleet Hourly Activity/i)).toBeInTheDocument();
+    expect(screen.getByText('Max: 8.5 km')).toBeInTheDocument();
+    expect(screen.queryByText(/Total Fleet Distance/i)).toBeNull();
   });
 
   it('toggles collapse and expand when header toggle is clicked', () => {
@@ -132,12 +134,21 @@ describe('FleetDistanceAnalyticsCard', () => {
         vehicles={mockVehicles}
         lastSeenMap={{}}
         past7DayRecords={mockPastRecords}
+        hourlyDistanceMap={{
+          'BUS-01': { 8: 4.2 },
+          'BUS-02': { 8: 5.5 },
+        }}
       />
     );
 
     const selector = screen.getByRole('combobox', { name: /select vehicle for charts/i });
     fireEvent.change(selector, { target: { value: 'BUS-01' } });
 
+    expect(screen.getByText(/Hourly Activity for BUS-01/i)).toBeInTheDocument();
+    expect(screen.getByText('Max: 4.2 km')).toBeInTheDocument();
+
+    // Switching to Week filters historical trend chart to BUS-01 as well
+    fireEvent.click(screen.getByRole('button', { name: 'Week' }));
     expect(screen.getByText(/Total Distance for BUS-01/i)).toBeInTheDocument();
   });
 
@@ -221,8 +232,8 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      // 1. Today: Comparison shows Today, Trend defaults to Last 7 Days
-      expect(screen.getByText('Last 7 Days')).toBeInTheDocument();
+      // 1. Today: Comparison shows Today, Trend shows Today (Hourly)
+      expect(screen.getByText('Today (Hourly)')).toBeInTheDocument();
 
       // 2. Week: Trend shows Last 7 Days
       fireEvent.click(screen.getByRole('button', { name: 'Week' }));

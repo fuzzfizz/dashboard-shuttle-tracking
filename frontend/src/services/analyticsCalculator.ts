@@ -486,9 +486,25 @@ export function computeHourlyActivityData(
     20: 0.02,
   };
 
+  let minHour = 6;
+  let maxHour = 20;
+  const targetMaps = isVehicleSpecific
+    ? (hourlyMap[selectedVehicleId!] ? [hourlyMap[selectedVehicleId!]] : [])
+    : Object.values(hourlyMap);
+
+  for (const map of targetMaps) {
+    for (const [hKey, dist] of Object.entries(map || {})) {
+      const hNum = Number(hKey);
+      if (Number.isInteger(hNum) && hNum >= 0 && hNum <= 23 && dist > 0) {
+        if (hNum < minHour) minHour = hNum;
+        if (hNum > maxHour) maxHour = hNum;
+      }
+    }
+  }
+
   const hoursData: Array<{ hour: number; hourLabel: string; distanceKm: number; isPeak: boolean }> = [];
 
-  for (let h = 6; h <= 20; h++) {
+  for (let h = minHour; h <= maxHour; h++) {
     const isPeak = h === 7 || h === 8 || h === 16 || h === 17;
     let dist = 0;
 

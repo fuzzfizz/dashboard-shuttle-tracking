@@ -1,4 +1,5 @@
 import React from 'react';
+import { Clock } from 'lucide-react';
 import { HourlyActivityPoint } from '../../services/analyticsCalculator';
 
 export interface HourlyActivityChartProps {
@@ -20,7 +21,8 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
     );
   }
 
-  const maxDist = Math.max(...hours.map((h) => h.distanceKm), 1);
+  const actualMaxDist = Math.max(...hours.map((h) => h.distanceKm), 0);
+  const scaleMax = Math.max(actualMaxDist, 1);
   const chartWidth = 500;
   const chartHeight = 180;
   const paddingX = 40;
@@ -32,7 +34,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
 
   const coords = hours.map((h, idx) => {
     const x = paddingX + (idx / Math.max(hours.length - 1, 1)) * innerWidth;
-    const y = paddingTop + innerHeight - (h.distanceKm / maxDist) * innerHeight;
+    const y = paddingTop + innerHeight - (h.distanceKm / scaleMax) * innerHeight;
     return { x, y, h };
   });
 
@@ -96,7 +98,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
       <div className="flex items-center justify-between text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 px-1 mb-2 font-sans">
         <span>{subtitleLabel}</span>
         <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-          Max: {maxDist.toFixed(1)} km
+          Max: {actualMaxDist.toFixed(1)} km
         </span>
       </div>
 
@@ -139,7 +141,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
                   textAnchor="end"
                   className="text-[11px] font-mono fill-slate-400 dark:fill-slate-500"
                 >
-                  {(maxDist * pct).toFixed(1)}k
+                  {(scaleMax * pct).toFixed(1)}k
                 </text>
               </g>
             );
@@ -235,7 +237,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
             className="absolute pointer-events-none z-30 flex flex-col items-center bg-slate-900/95 dark:bg-slate-950/95 text-white border border-slate-700/60 rounded-xl px-3 py-1.5 shadow-xl transition-transform duration-75 backdrop-blur-xs min-w-[95px]"
           >
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 font-sans">
-              <span>⏰</span>
+              <Clock className="w-3 h-3 text-slate-400 shrink-0" />
               <span>{activeCoord.h.hourLabel}</span>
             </div>
             <div className="text-sm font-bold font-mono text-emerald-400 mt-0.5">

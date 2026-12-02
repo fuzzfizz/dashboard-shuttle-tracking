@@ -14,12 +14,14 @@ import { getVehicleDisplayName } from '../services/vehicleRegistryService';
 import {
   computeVehicleComparisonForTimeframe,
   computeTimeframeTrendData,
+  computeHourlyActivityData,
   AnalyticsTimeframe,
   DailyRecordItem,
 } from '../services/analyticsCalculator';
 import { fetchTimeframeVehicleMetrics } from '../services/historicalTelemetryService';
 import { VehicleComparisonChart } from './charts/VehicleComparisonChart';
 import { Trend7DayChart } from './charts/Trend7DayChart';
+import { HourlyActivityChart } from './charts/HourlyActivityChart';
 
 export interface FleetDistanceAnalyticsCardProps {
   dailyMetrics: DailyMetricsMap;
@@ -36,6 +38,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
   dailyMetrics,
   vehicles,
   past7DayRecords,
+  hourlyDistanceMap,
   now,
   vehicleLabels,
   className,
@@ -116,25 +119,30 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
     [timeframe, dailyMetrics, activeRecords, vehicles, now]
   );
 
-  const trendTimeframe: AnalyticsTimeframe = timeframe === 'today' ? 'week' : timeframe;
+  const hourlyPoints = useMemo(
+    () => computeHourlyActivityData(hourlyDistanceMap ?? {}, selectedVehicleId),
+    [hourlyDistanceMap, selectedVehicleId]
+  );
 
   const trendRecords = useMemo(() => {
-    if (trendTimeframe === 'week') {
+    if (timeframe === 'week') {
       return recordsCache.week ?? past7DayRecords ?? [];
     }
     return activeRecords;
-  }, [trendTimeframe, recordsCache, past7DayRecords, activeRecords]);
+  }, [timeframe, recordsCache, past7DayRecords, activeRecords]);
 
   const trendPoints = useMemo(
     () =>
-      computeTimeframeTrendData(
-        trendTimeframe,
-        dailyMetrics,
-        trendRecords,
-        now ? new Date(now) : undefined,
-        selectedVehicleId
-      ),
-    [trendTimeframe, dailyMetrics, trendRecords, now, selectedVehicleId]
+      timeframe === 'today'
+        ? []
+        : computeTimeframeTrendData(
+            timeframe,
+            dailyMetrics,
+            trendRecords,
+            now ? new Date(now) : undefined,
+            selectedVehicleId
+          ),
+    [timeframe, dailyMetrics, trendRecords, now, selectedVehicleId]
   );
 
   const comparisonLabel = useMemo(() => {
@@ -151,7 +159,9 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
   }, [timeframe]);
 
   const trendLabel = useMemo(() => {
-    switch (trendTimeframe) {
+    switch (timeframe) {
+      case 'today':
+        return 'Today (Hourly)';
       case 'month':
         return 'Last 30 Days';
       case 'year':
@@ -160,7 +170,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
       default:
         return 'Last 7 Days';
     }
-  }, [trendTimeframe]);
+  }, [timeframe]);
 
   const timeframeOptions: Array<{ id: AnalyticsTimeframe; label: string }> = [
     { id: 'today', label: 'Today' },
@@ -366,7 +376,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
               />
             </div>
 
-            {/* Panel 2: Historical Distance Trend */}
+            {/* Panel 2: Hourly Activity (Today) / Historical Distance Trend (Week, Month, Year) */}
             <div className="bg-slate-50/60 dark:bg-slate-800/20 border border-slate-200/70 dark:border-slate-800/70 rounded-xl p-3 sm:p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -377,12 +387,20 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                   {trendLabel}
                 </span>
               </div>
-              <Trend7DayChart
-                points={trendPoints}
-                selectedVehicleId={selectedVehicleId}
-                vehicleLabel={selectedVehicleId !== 'all' ? getVehicleDisplayName(selectedVehicleId, vehicleLabels) : undefined}
-                timeframe={trendTimeframe}
-              />
+              {timeframe === 'today' ? (
+                <HourlyActivityChart
+                  hours={hourlyPoints}
+                  selectedVehicleId={selectedVehicleId}
+                  vehicleLabel={selectedVehicleId !== 'all' ? getVehicleDisplayName(selectedVehicleId, vehicleLabels) : undefined}
+                />
+              ) : (
+                <Trend7DayChart
+                  points={trendPoints}
+                  selectedVehicleId={selectedVehicleId}
+                  vehicleLabel={selectedVehicleId !== 'all' ? getVehicleDisplayName(selectedVehicleId, vehicleLabels) : undefined}
+                  timeframe={timeframe}
+                />
+              )}
             </div>
           </div>
         </>
