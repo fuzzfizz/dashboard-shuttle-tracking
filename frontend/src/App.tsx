@@ -136,14 +136,14 @@ function OperationalDashboard() {
     <div className={`min-h-screen bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 flex flex-col ${isMapFullscreen ? 'overflow-hidden h-screen' : ''}`}>
       {/* Top Header (compact mode only) */}
       {!isMapFullscreen && (
-        <header className="h-14 sm:h-16 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-2.5 sm:px-4 md:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-2 z-[1100] sticky top-0 shadow-sm dark:shadow-lg overflow-hidden">
+        <header className="h-14 sm:h-16 lg:h-[72px] border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-2.5 sm:px-4 md:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-2 z-[1100] sticky top-0 shadow-sm dark:shadow-lg overflow-hidden">
           <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
-            <div className="p-1.5 sm:p-2 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-xl shrink-0">
-              <Bus className="w-4 h-4 sm:w-5 sm:h-5" />
+            <div className="p-1.5 sm:p-2 lg:p-2.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-xl shrink-0">
+              <Bus className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-[11px] sm:text-sm md:text-base font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">Shuttle Tracking System</h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-sans hidden sm:block">
+              <h1 className="text-[11px] sm:text-sm md:text-base lg:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">Shuttle Tracking System</h1>
+              <p className="text-xs lg:text-sm text-slate-500 dark:text-slate-400 font-sans hidden sm:block">
                 ระบบติดตามตำแหน่งและระยะทางเดินรถ
               </p>
             </div>
@@ -154,7 +154,7 @@ function OperationalDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className={`min-h-[32px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+              className={`min-h-[32px] sm:min-h-[38px] lg:min-h-[42px] px-2.5 sm:px-3.5 lg:px-5 py-1 sm:py-1.5 text-[11px] sm:text-xs lg:text-sm font-semibold rounded-lg transition-all whitespace-nowrap ${
                 activeTab === 'overview'
                   ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -165,7 +165,7 @@ function OperationalDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('history')}
-              className={`min-h-[32px] sm:min-h-[38px] px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+              className={`min-h-[32px] sm:min-h-[38px] lg:min-h-[42px] px-2.5 sm:px-3.5 lg:px-5 py-1 sm:py-1.5 text-[11px] sm:text-xs lg:text-sm font-semibold rounded-lg transition-all whitespace-nowrap ${
                 activeTab === 'history'
                   ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -179,7 +179,7 @@ function OperationalDashboard() {
             {/* Connection status badge */}
             <div
               title={status === 'connected' ? 'Live' : status}
-              className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 text-xs font-medium text-slate-700 dark:text-slate-300 min-h-[34px] sm:min-h-[38px]"
+              className="flex items-center gap-1.5 px-2 sm:px-3 lg:px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 text-xs lg:text-sm font-medium text-slate-700 dark:text-slate-300 min-h-[34px] sm:min-h-[38px] lg:min-h-[42px]"
             >
               <span className={`w-2 h-2 rounded-full shrink-0 ${getConnectionDot(status)}`} />
               <span className="capitalize hidden sm:inline">{status === 'connected' ? 'Live' : status}</span>
@@ -192,21 +192,21 @@ function OperationalDashboard() {
       {activeTab === 'overview' ? (
         <main className="flex-1 px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6 w-full">
           {/* Full-Width Map Card */}
-          <div className={isMapFullscreen ? '' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm dark:shadow-xl flex flex-col gap-3'}>
+          <div className={isMapFullscreen ? '' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 lg:p-5 shadow-sm dark:shadow-xl flex flex-col gap-3 lg:gap-4'}>
             {!isMapFullscreen && (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="order-1 text-sm sm:text-sm font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 lg:gap-3">
+                <h2 className="order-1 text-sm lg:text-base font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap flex items-center gap-1.5">
                   <span>Live Map</span>
                 </h2>
 
                 <div className="order-3 sm:order-2 w-full sm:w-auto sm:mr-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60 whitespace-nowrap shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 px-2 lg:px-2.5 py-0.5 lg:py-1 rounded-md text-xs lg:text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60 whitespace-nowrap shrink-0">
+                    <span className="w-1.5 h-1.5 lg:w-2 lg:h-2 rounded-full bg-emerald-500 shrink-0" />
                     <span>Online <strong className="font-mono tabular-nums font-semibold">{fleetStats.onlineVehicles}</strong></span>
                   </span>
                   {fleetStats.totalVehicles - fleetStats.onlineVehicles > 0 && (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60 whitespace-nowrap shrink-0">
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                    <span className="inline-flex items-center gap-1.5 px-2 lg:px-2.5 py-0.5 lg:py-1 rounded-md text-xs lg:text-sm font-medium bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60 whitespace-nowrap shrink-0">
+                      <span className="w-1.5 h-1.5 lg:w-2 lg:h-2 rounded-full bg-rose-500 shrink-0" />
                       <span>Signal Lost <strong className="font-mono tabular-nums font-semibold">{fleetStats.totalVehicles - fleetStats.onlineVehicles}</strong></span>
                     </span>
                   )}
@@ -215,11 +215,11 @@ function OperationalDashboard() {
                       type="button"
                       onClick={() => setSelectedVehicleId(null)}
                       data-testid="inline-overview-button"
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 dark:text-emerald-300 dark:border-emerald-800 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 dark:text-emerald-300 dark:border-emerald-800 text-xs lg:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
                       title="Back to all vehicles overview"
                     >
                       <span>Viewing: <strong className="font-mono">{resolveVehicleLabel(selectedVehicleId)}</strong></span>
-                      <span className="text-[10px] bg-emerald-200/70 dark:bg-emerald-800/80 px-1.5 py-0.5 rounded font-sans">✕ All Vehicles</span>
+                      <span className="text-[10px] lg:text-xs bg-emerald-200/70 dark:bg-emerald-800/80 px-1.5 py-0.5 rounded font-sans">✕ All Vehicles</span>
                     </button>
                   )}
                 </div>
@@ -229,9 +229,9 @@ function OperationalDashboard() {
                     onClick={() => setIsMapFullscreen(true)}
                     aria-label="Expand map to full screen"
                     title="Expand map to fullscreen"
-                    className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white dark:border-slate-700/70 text-xs font-medium transition-colors min-h-[36px] whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 px-2.5 sm:px-3 lg:px-3.5 py-1.5 lg:py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:hover:text-white dark:border-slate-700/70 text-xs lg:text-sm font-medium transition-colors min-h-[36px] lg:min-h-[40px] whitespace-nowrap shrink-0"
                   >
-                    <Maximize2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <Maximize2 className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span className="hidden sm:inline">Fullscreen</span>
                   </button>
                 </div>

@@ -29,6 +29,19 @@ body, #root {
   }
 }
 
+/* Proportional desktop scaling so UI cards, controls, and text read comfortably on PC monitors */
+@media (min-width: 1024px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 1440px) {
+  html {
+    font-size: 18px;
+  }
+}
+
 /* Leaflet map styles */
 .leaflet-container {
   height: 100%;

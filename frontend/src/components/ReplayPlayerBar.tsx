@@ -177,7 +177,7 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
         </div>
 
         {/* Bottom Row: Real-time Telemetry HUD Chips */}
-        <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 gap-1.5">
+        <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-1.5 lg:pt-2 text-[11px] sm:text-xs lg:text-sm text-slate-600 dark:text-slate-300 gap-1.5">
           <div className="flex items-center gap-1 font-medium">
             <Clock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
             <span className="hidden xs:inline">Time:</span>

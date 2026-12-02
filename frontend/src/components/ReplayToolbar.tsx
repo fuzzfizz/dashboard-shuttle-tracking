@@ -94,7 +94,7 @@ export const ReplayToolbar: React.FC<ReplayToolbarProps> = ({
             </button>
           </div>
 
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap hidden sm:inline">
+          <span className="text-[11px] lg:text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap hidden sm:inline">
             14-day retention
           </span>
 
@@ -175,7 +175,7 @@ export const ReplayToolbar: React.FC<ReplayToolbarProps> = ({
             disabled={isLoading}
             aria-label="Refresh data"
             title="Refresh data"
-            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 text-xs font-semibold transition-all shadow-xs disabled:opacity-50 min-h-[42px] min-w-[42px] shrink-0 cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 lg:px-3.5 py-2 sm:py-1.5 lg:py-2 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 text-xs lg:text-sm font-semibold transition-all shadow-xs disabled:opacity-50 min-h-[42px] min-w-[42px] shrink-0 cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-500' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
@@ -183,7 +183,7 @@ export const ReplayToolbar: React.FC<ReplayToolbarProps> = ({
         </div>
 
         {/* Right: Summary Badge */}
-        <div className="flex items-center justify-between sm:justify-start gap-2.5 px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-xs text-emerald-700 dark:text-emerald-300 font-medium w-full lg:w-auto shadow-xs flex-wrap">
+        <div className="flex items-center justify-between sm:justify-start gap-2.5 lg:gap-3 px-3 lg:px-4 py-2 sm:py-1.5 lg:py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-xs lg:text-sm text-emerald-700 dark:text-emerald-300 font-medium w-full lg:w-auto shadow-xs flex-wrap">
           <div className="flex items-center gap-1.5">
             <Route className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>

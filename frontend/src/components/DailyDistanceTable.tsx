@@ -59,7 +59,7 @@ export const LicensePlateBadge: React.FC<LicensePlateBadgeProps> = ({
         className={`block w-[72%] h-[3.5px] mx-auto rounded-b-[4px] transition-colors ${barColorClass}`}
       />
       {/* License Plate String */}
-      <span className="px-2.5 pt-[3px] pb-[3px] font-mono tabular-nums font-bold text-slate-900 text-xs tracking-wider uppercase leading-none text-center whitespace-nowrap">
+      <span className="px-2.5 lg:px-3 pt-[3px] pb-[3px] font-mono tabular-nums font-bold text-slate-900 text-xs lg:text-sm tracking-wider uppercase leading-none text-center whitespace-nowrap">
         {plateNumber}
       </span>
       {/* Bottom Solid Plate Holder Lip */}
@@ -178,17 +178,17 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
             <Route className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200">
+            <h2 className="text-sm sm:text-base lg:text-lg font-semibold text-slate-800 dark:text-slate-200">
               <span>Daily Distance</span>
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">ระยะทางสะสมรายคันวันนี้</p>
+            <p className="text-xs sm:text-sm lg:text-base text-slate-500 dark:text-slate-400">ระยะทางสะสมรายคันวันนี้</p>
           </div>
         </div>
 
         {/* Right Header Area: Vehicle count badge */}
         <div className="flex items-center gap-2 sm:gap-2.5">
           {/* Vehicle count badge */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-1.5 px-3 lg:px-3.5 py-1 rounded-full text-xs lg:text-sm font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
             <span>{allVehicleIds.length} {allVehicleIds.length === 1 ? 'vehicle' : 'vehicles'}</span>
           </div>
         </div>
@@ -331,12 +331,12 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
         <>
           {/* Desktop View: HTML Table */}
           <div className="hidden sm:block overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-xs lg:text-sm">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-xs font-semibold tracking-wider">
-                  <th className="py-2.5 px-3 font-semibold">Vehicle</th>
-                  <th className="py-2.5 px-3 font-semibold">Status</th>
-                  <th className="py-2.5 px-3 font-semibold">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-xs lg:text-sm font-semibold tracking-wider">
+                  <th className="py-2.5 px-3 lg:py-3 lg:px-4 font-semibold">Vehicle</th>
+                  <th className="py-2.5 px-3 lg:py-3 lg:px-4 font-semibold">Status</th>
+                  <th className="py-2.5 px-3 lg:py-3 lg:px-4 font-semibold">
                     <div className="flex items-center gap-1">
                       <span>Today&apos;s Distance</span>
                       <span className="text-xs lowercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono font-bold">
@@ -344,8 +344,8 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                       </span>
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 font-semibold">Last Seen</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Map</th>
+                  <th className="py-2.5 px-3 lg:py-3 lg:px-4 font-semibold">Last Seen</th>
+                  <th className="py-2.5 px-3 lg:py-3 lg:px-4 font-semibold text-right">Map</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -365,7 +365,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                       {/* Vehicle Column */}
                       <td
                         data-testid="vehicle-id-cell"
-                        className="py-2.5 px-3 flex items-center"
+                        className="py-2.5 px-3 lg:py-3.5 lg:px-4 flex items-center"
                       >
                         <LicensePlateBadge
                           plateNumber={row.licensePlate}
@@ -374,20 +374,20 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                       </td>
 
                       {/* Status Column */}
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-3 lg:py-3.5 lg:px-4">
                         <div className="flex items-center gap-1.5">
-                          <span className="relative flex h-2 w-2">
+                          <span className="relative flex h-2 w-2 lg:h-2.5 lg:w-2.5">
                             {row.isOnline && (
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                             )}
                             <span
-                              className={`relative inline-flex rounded-full h-2 w-2 ${
+                              className={`relative inline-flex rounded-full h-2 w-2 lg:h-2.5 lg:w-2.5 ${
                                 row.isOnline ? 'bg-emerald-500' : 'bg-rose-500'
                               }`}
                             />
                           </span>
                           <span
-                            className={`text-xs sm:text-sm font-medium ${
+                            className={`text-xs sm:text-sm lg:text-base font-medium ${
                               row.isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
@@ -397,30 +397,30 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                       </td>
 
                       {/* Today's Distance Column */}
-                      <td className="py-2.5 px-3 font-mono font-bold text-sm text-slate-800 dark:text-slate-200">
+                      <td className="py-2.5 px-3 lg:py-3.5 lg:px-4 font-mono font-bold text-sm lg:text-base text-slate-800 dark:text-slate-200">
                         {formatDistanceKm(row.distanceKm)}
                       </td>
 
                       {/* Last Seen Column */}
-                      <td className="py-2.5 px-3">
-                        <div className={`text-xs font-semibold ${row.lastSeenFormatted.isToday ? 'font-mono text-slate-800 dark:text-slate-200' : 'text-slate-500 dark:text-slate-400'}`}>
+                      <td className="py-2.5 px-3 lg:py-3.5 lg:px-4">
+                        <div className={`text-xs lg:text-sm font-semibold ${row.lastSeenFormatted.isToday ? 'font-mono text-slate-800 dark:text-slate-200' : 'text-slate-500 dark:text-slate-400'}`}>
                           {row.lastSeenFormatted.mainText}
                         </div>
-                        <div className={`text-xs ${row.isOnline && row.lastSeenFormatted.isToday ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-400 dark:text-slate-500'}`}>
+                        <div className={`text-xs lg:text-sm ${row.isOnline && row.lastSeenFormatted.isToday ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-400 dark:text-slate-500'}`}>
                           {row.lastSeenFormatted.subText}
                         </div>
                       </td>
 
                       {/* Action Column */}
-                      <td className="py-2.5 px-3 text-right">
+                      <td className="py-2.5 px-3 lg:py-3.5 lg:px-4 text-right">
                         <button
                           type="button"
                           onClick={() => onOpenVehicleMap(row.vehicleId)}
                           aria-label={`Open map for ${row.licensePlate}`}
                           title={`Open map for ${row.licensePlate}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 dark:text-slate-300 dark:hover:text-white dark:border-slate-700/80 text-xs font-semibold transition-all group-hover:border-emerald-500/50"
+                          className="inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 py-1 lg:py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 dark:text-slate-300 dark:hover:text-white dark:border-slate-700/80 text-xs lg:text-sm font-semibold transition-all group-hover:border-emerald-500/50"
                         >
-                          <Maximize2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Maximize2 className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-emerald-600 dark:text-emerald-400" />
                           <span>Open Map</span>
                         </button>
                       </td>
