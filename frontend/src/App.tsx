@@ -210,9 +210,6 @@ function OperationalDashboard() {
                       <span>Signal Lost <strong className="font-mono tabular-nums font-semibold">{fleetStats.totalVehicles - fleetStats.onlineVehicles}</strong></span>
                     </span>
                   )}
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700/60 hidden md:inline-block whitespace-nowrap">
-                    Longdo Map
-                  </span>
                   {selectedVehicleId && (
                     <button
                       type="button"

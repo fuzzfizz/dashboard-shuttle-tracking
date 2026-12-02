@@ -72,8 +72,9 @@ describe('App Integration', () => {
     expect(screen.getByText('Shuttle Tracking System')).toBeInTheDocument();
     expect(screen.getByText('ระบบติดตามตำแหน่งและระยะทางเดินรถ')).toBeInTheDocument();
     expect(screen.getByText('Live Map')).toBeInTheDocument();
-    // Confirms Fleet Status panel and dev lab shortcut have been removed from main dashboard
+    // Confirms Fleet Status panel, Longdo Map badge, and dev lab shortcut are not shown on main dashboard
     expect(screen.queryByText('Fleet Status')).toBeNull();
+    expect(screen.queryByText('Longdo Map')).toBeNull();
     expect(screen.queryByText(/Route Compare Lab/i)).toBeNull();
     expect(container.querySelector('.leaflet-container')).not.toBeNull();
   });
