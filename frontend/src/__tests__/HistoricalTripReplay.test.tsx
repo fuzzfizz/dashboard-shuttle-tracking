@@ -164,8 +164,14 @@ describe('HistoricalTripReplay', () => {
     expect(screen.getByText(/\/ 15.0 km/i)).toBeInTheDocument();
   });
 
-  it('renders compact mode with "ขยายเต็มจอ" button', () => {
+  it('renders compact mode inside unified map card with Fullscreen button', () => {
     render(<HistoricalTripReplay initialVehicleId="shuttle-01" />);
+
+    const mapCard = screen.getByTestId('historical-map-card');
+    expect(mapCard).toBeInTheDocument();
+    expect(mapCard).toHaveTextContent('Historical Trip Map');
+    expect(mapCard.className).toContain('bg-white');
+    expect(mapCard.className).toContain('rounded-2xl');
 
     const expandBtn = screen.getByRole('button', { name: /expand replay map to full screen/i });
     expect(expandBtn).toBeInTheDocument();
