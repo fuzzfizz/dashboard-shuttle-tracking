@@ -260,7 +260,7 @@ describe('analyticsCalculator', () => {
       expect(points).toHaveLength(1);
       expect(points[0].isToday).toBe(true);
       expect(points[0].totalDistanceKm).toBe(60);
-      expect(points[0].dayLabel).toBe('วันนี้');
+      expect(points[0].dayLabel).toBe('Today');
     });
 
     it('generates 7 trend points for week timeframe', () => {
@@ -281,15 +281,15 @@ describe('analyticsCalculator', () => {
       expect(yesterday.dayLabel).toMatch(/17/);
     });
 
-    it('generates 12 monthly trend points for year timeframe with Thai month labels', () => {
+    it('generates 12 monthly trend points for year timeframe with English month labels', () => {
       const points = computeTimeframeTrendData('year', mockDaily, mockHistory, new Date('2026-11-18T12:00:00Z'));
       expect(points).toHaveLength(12);
       expect(points[points.length - 1].isToday).toBe(true);
-      expect(points[points.length - 1].dayLabel).toMatch(/พ.ย.|11/);
+      expect(points[points.length - 1].dayLabel).toMatch(/Nov|11/);
       // November 2026 should include today (60) + Nov 17 (80) = 140
       expect(points[points.length - 1].totalDistanceKm).toBe(140);
       // October 2026 (points[10]) should have Oct 25 (60)
-      expect(points[points.length - 2].dayLabel).toMatch(/ต.ค.|10/);
+      expect(points[points.length - 2].dayLabel).toMatch(/Oct|10/);
       expect(points[points.length - 2].totalDistanceKm).toBe(60);
     });
 

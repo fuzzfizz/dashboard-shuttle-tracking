@@ -163,7 +163,7 @@ export const TripRouteOverlay: React.FC<TripRouteOverlayProps> = ({
           }}
           data-testid="pickup-marker"
           position={[trip.pickup.lat, trip.pickup.lng]}
-          icon={createPinIcon('pickup', trip.pickup.name || 'จุดรับ')}
+          icon={createPinIcon('pickup', trip.pickup.name || 'Pickup')}
         />
       )}
 
@@ -177,7 +177,7 @@ export const TripRouteOverlay: React.FC<TripRouteOverlayProps> = ({
           }}
           data-testid="dropoff-marker"
           position={[trip.dropoff.lat, trip.dropoff.lng]}
-          icon={createPinIcon('dropoff', trip.dropoff.name || 'จุดส่ง')}
+          icon={createPinIcon('dropoff', trip.dropoff.name || 'Dropoff')}
         />
       )}
     </>

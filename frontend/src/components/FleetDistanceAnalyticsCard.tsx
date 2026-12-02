@@ -140,33 +140,33 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
   const comparisonLabel = useMemo(() => {
     switch (timeframe) {
       case 'today':
-        return 'วันนี้';
+        return 'Today';
       case 'week':
-        return '7 วัน';
+        return '7 Days';
       case 'month':
-        return '30 วัน';
+        return '30 Days';
       case 'year':
-        return '12 เดือน';
+        return '12 Months';
     }
   }, [timeframe]);
 
   const trendLabel = useMemo(() => {
     switch (trendTimeframe) {
       case 'month':
-        return '30 วันย้อนหลัง';
+        return 'Last 30 Days';
       case 'year':
-        return '12 เดือนย้อนหลัง';
+        return 'Last 12 Months';
       case 'week':
       default:
-        return '7 วันย้อนหลัง';
+        return 'Last 7 Days';
     }
   }, [trendTimeframe]);
 
   const timeframeOptions: Array<{ id: AnalyticsTimeframe; label: string }> = [
-    { id: 'today', label: 'วันนี้' },
-    { id: 'week', label: 'สัปดาห์' },
-    { id: 'month', label: 'เดือน' },
-    { id: 'year', label: 'ปี' },
+    { id: 'today', label: 'Today' },
+    { id: 'week', label: 'Week' },
+    { id: 'month', label: 'Month' },
+    { id: 'year', label: 'Year' },
   ];
 
   const containerClasses =
@@ -183,10 +183,10 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 truncate">
-              <span>สถิติระยะทางวิ่ง</span>
+              <span>Distance Analytics</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-sans truncate">
-              เปรียบเทียบรายคันและแนวโน้มระยะทางย้อนหลังของกองรถ
+              Per-vehicle comparison and historical fleet distance trends
             </p>
           </div>
         </div>
@@ -195,18 +195,18 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
           <button
             type="button"
             onClick={() => setIsCollapsed(!isCollapsed)}
-            aria-label={isCollapsed ? 'ขยายการ์ดกราฟ' : 'ย่อการ์ดกราฟ'}
-            title={isCollapsed ? 'ขยายการ์ดกราฟ' : 'ย่อการ์ดกราฟ'}
+            aria-label={isCollapsed ? 'Expand analytics card' : 'Collapse analytics card'}
+            title={isCollapsed ? 'Expand analytics card' : 'Collapse analytics card'}
             className="flex items-center gap-1 px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors min-h-[38px] sm:min-h-0 shrink-0 whitespace-nowrap"
           >
             {isCollapsed ? (
               <>
-                <span>ขยาย</span>
+                <span>Expand</span>
                 <ChevronDown className="w-3.5 h-3.5" />
               </>
             ) : (
               <>
-                <span>ย่อ</span>
+                <span>Collapse</span>
                 <ChevronUp className="w-3.5 h-3.5" />
               </>
             )}
@@ -221,7 +221,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
             {/* Timeframe Selector Pills */}
             <div
               role="group"
-              aria-label="เลือกช่วงเวลาวิเคราะห์"
+              aria-label="Select analytics timeframe"
               className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl gap-1 w-full sm:w-auto"
             >
               {timeframeOptions.map((opt) => {
@@ -247,19 +247,19 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
             {/* Custom Vehicle Selector Dropdown matching DailyDistanceTable */}
             <div ref={vehicleMenuRef} className="relative w-full sm:w-auto min-w-0 z-40">
               <label htmlFor="vehicle-analytics-select" className="sr-only">
-                เลือกคันรถสำหรับดูกราฟ
+                Select vehicle for charts
               </label>
 
               {/* Accessible native select for keyboard & screen readers & test automation */}
               <select
                 id="vehicle-analytics-select"
-                aria-label="เลือกคันรถสำหรับดูกราฟ"
+                aria-label="Select vehicle for charts"
                 value={selectedVehicleId}
                 onChange={(e) => setSelectedVehicleId(e.target.value)}
                 className="sr-only"
                 tabIndex={-1}
               >
-                <option value="all">ทุกคัน</option>
+                <option value="all">All Vehicles</option>
                 {uniqueVehicleIds.map((vId) => (
                   <option key={vId} value={vId}>
                     {getVehicleDisplayName(vId, vehicleLabels)}
@@ -277,7 +277,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                 <div className="flex items-center gap-2 min-w-0">
                   <Bus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="truncate">
-                    {selectedVehicleId === 'all' ? 'ทุกคัน' : getVehicleDisplayName(selectedVehicleId, vehicleLabels)}
+                    {selectedVehicleId === 'all' ? 'All Vehicles' : getVehicleDisplayName(selectedVehicleId, vehicleLabels)}
                   </span>
                 </div>
                 <ChevronDown
@@ -291,7 +291,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
               {isVehicleMenuOpen && (
                 <div className="absolute right-0 sm:right-auto sm:left-0 mt-2 w-64 max-w-[calc(100vw-3rem)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-1.5 z-[100] animate-in fade-in zoom-in-95 duration-100 max-h-72 overflow-y-auto">
                   <div className="px-2.5 py-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">
-                    เลือกรถสำหรับดูกราฟ
+                    Select Vehicle
                   </div>
 
                   <button
@@ -308,7 +308,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                   >
                     <div className="flex items-center gap-2">
                       <Bus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <span>ทุกคัน</span>
+                      <span>All Vehicles</span>
                     </div>
                     {selectedVehicleId === 'all' && (
                       <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -352,7 +352,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
                   <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>เปรียบเทียบรายคัน</span>
+                  <span>Vehicle Comparison</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 whitespace-nowrap">
                   {comparisonLabel}
@@ -371,7 +371,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
                   <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>แนวโน้มระยะทาง</span>
+                  <span>Distance Trend</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 whitespace-nowrap">
                   {trendLabel}
@@ -380,6 +380,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
               <Trend7DayChart
                 points={trendPoints}
                 selectedVehicleId={selectedVehicleId}
+                vehicleLabel={selectedVehicleId !== 'all' ? getVehicleDisplayName(selectedVehicleId, vehicleLabels) : undefined}
                 timeframe={trendTimeframe}
               />
             </div>

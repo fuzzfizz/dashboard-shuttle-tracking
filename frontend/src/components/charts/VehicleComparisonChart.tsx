@@ -20,7 +20,7 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
   if (items.length === 0) {
     return (
       <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs font-sans">
-        ยังไม่มีข้อมูลระยะทางของรถในระบบ
+        No vehicle distance data available
       </div>
     );
   }
@@ -34,11 +34,11 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
       <div className="flex items-center justify-between text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 px-1 font-sans">
         <span className="flex items-center gap-1.5">
           <span className="w-3 h-3 rounded bg-emerald-500 inline-block" />
-          <span>ระยะทางรถแต่ละคัน (กม.)</span>
+          <span>Distance per Vehicle (km)</span>
         </span>
         <span className="flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
           <span className="w-3 border-b-2 border-dashed border-amber-500 inline-block" />
-          <span>ค่าเฉลี่ยฟลีต ({avgDistanceKm.toFixed(1)} km)</span>
+          <span>Fleet Avg ({avgDistanceKm.toFixed(1)} km)</span>
         </span>
       </div>
 
@@ -49,7 +49,7 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
           <div
             style={{ left: `calc(72px + (100% - 150px) * ${avgPercentage / 100})` }}
             className="absolute top-0 bottom-0 z-10 pointer-events-none hidden xs:block border-l-2 border-dashed border-amber-400/80 dark:border-amber-400/60"
-            title={`ค่าเฉลี่ยฟลีต: ${avgDistanceKm.toFixed(1)} km`}
+            title={`Fleet Average: ${avgDistanceKm.toFixed(1)} km`}
           />
         )}
 

@@ -22,18 +22,18 @@ describe('tripMetricsService', () => {
 
   describe('formatRemainingTime', () => {
     it('formats less than 1 minute', () => {
-      expect(formatRemainingTime(0)).toBe('ถึงจุดส่งแล้ว');
-      expect(formatRemainingTime(30)).toBe('< 1 นาที');
+      expect(formatRemainingTime(0)).toBe('Arrived at dropoff');
+      expect(formatRemainingTime(30)).toBe('< 1 min');
     });
 
     it('formats minutes under 1 hour', () => {
-      expect(formatRemainingTime(180)).toBe('~3 นาที');
-      expect(formatRemainingTime(540)).toBe('~9 นาที');
+      expect(formatRemainingTime(180)).toBe('~3 min');
+      expect(formatRemainingTime(540)).toBe('~9 min');
     });
 
     it('formats hours and minutes', () => {
-      expect(formatRemainingTime(3660)).toBe('~1 ชม. 1 นาที');
-      expect(formatRemainingTime(7200)).toBe('~2 ชม.');
+      expect(formatRemainingTime(3660)).toBe('~1 hr 1 min');
+      expect(formatRemainingTime(7200)).toBe('~2 hr');
     });
   });
 
@@ -48,7 +48,7 @@ describe('tripMetricsService', () => {
       expect(res?.totalDistanceKm).toBeCloseTo(14.0, 1);
       expect(res?.remainingDistanceKm).toBeCloseTo(14.0, 1);
       expect(res?.progressPercent).toBe(0);
-      expect(res?.formattedEta).toBe('~20 นาที');
+      expect(res?.formattedEta).toBe('~20 min');
     });
 
     it('calculates remaining distance and ETA midway along the trip', () => {
@@ -66,7 +66,7 @@ describe('tripMetricsService', () => {
       expect(res!.progressPercent).toBeGreaterThan(0);
       expect(res!.progressPercent).toBeLessThan(100);
       expect(res!.estimatedRemainingSeconds).toBeGreaterThan(0);
-      expect(res!.formattedEta).toMatch(/นาที/);
+      expect(res!.formattedEta).toMatch(/min/);
     });
 
     it('returns 0 remaining distance and arrived status when dwelling at dropoff', () => {
@@ -78,7 +78,7 @@ describe('tripMetricsService', () => {
       expect(res).not.toBeNull();
       expect(res?.remainingDistanceKm).toBe(0);
       expect(res?.progressPercent).toBe(100);
-      expect(res?.formattedEta).toBe('ถึงจุดส่งแล้ว (กำลังส่งคนลง)');
+      expect(res?.formattedEta).toBe('Arrived at dropoff (unloading)');
     });
 
     it('returns arrived-dropoff status when departed and waiting 3-min reset', () => {
@@ -90,8 +90,8 @@ describe('tripMetricsService', () => {
       expect(res).not.toBeNull();
       expect(res?.remainingDistanceKm).toBe(0);
       expect(res?.progressPercent).toBe(100);
-      expect(res?.formattedEta).toBe('ส่งผู้โดยสารเสร็จสิ้นแล้ว');
-      expect(res?.remainingDistanceLabel).toMatch(/กำลังกลับจุดรับ/);
+      expect(res?.formattedEta).toBe('Dropoff completed');
+      expect(res?.remainingDistanceLabel).toMatch(/Returning to pickup/);
     });
 
     it('returns waiting-pickup status and calculates distance/time back to pickup', () => {
@@ -101,10 +101,10 @@ describe('tripMetricsService', () => {
         'waiting-pickup'
       );
       expect(res).not.toBeNull();
-      expect(res?.etaTitle).toBe('เวลาที่เหลือจนถึงจุดรับ');
+      expect(res?.etaTitle).toBe('ETA to Pickup');
       expect(res?.remainingDistanceKm).toBeGreaterThan(0);
-      expect(res?.remainingDistanceLabel).toMatch(/ถึงจุดรับ/);
-      expect(res?.formattedEta).toMatch(/นาที/);
+      expect(res?.remainingDistanceLabel).toMatch(/to pickup/);
+      expect(res?.formattedEta).toMatch(/min/);
     });
   });
 });

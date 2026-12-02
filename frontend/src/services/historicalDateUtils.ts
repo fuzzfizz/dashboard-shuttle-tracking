@@ -56,9 +56,9 @@ export interface LastSeenFormatted {
   isToday: boolean;
 }
 
-const THAI_MONTHS_SHORT = [
-  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
-  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
+const EN_MONTHS_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
 const BANGKOK_TIME_FORMATTER = new Intl.DateTimeFormat('en-GB', {
@@ -74,8 +74,8 @@ export function formatLastSeen(
 ): LastSeenFormatted {
   if (!lastSeenMs || lastSeenMs <= 0 || isNaN(lastSeenMs)) {
     return {
-      mainText: 'วันนี้ยังไม่มีการเดินทาง',
-      subText: 'ไม่มีประวัติสัญญาณ',
+      mainText: 'No trips today',
+      subText: 'No signal history',
       isToday: false,
     };
   }
@@ -87,18 +87,18 @@ export function formatLastSeen(
   const lastSeenDateStr = getBangkokDate(lastSeenDate);
   const nowDateStr = getBangkokDate(nowDate);
 
-  // Time in Bangkok
-  const timeStr = `${BANGKOK_TIME_FORMATTER.format(lastSeenDate)} น.`;
+  // Time in Bangkok (24h)
+  const timeStr = BANGKOK_TIME_FORMATTER.format(lastSeenDate);
 
   if (lastSeenDateStr === nowDateStr) {
     const diffSec = Math.max(0, Math.floor((safeNowMs - lastSeenMs) / 1000));
     let subText: string;
     if (diffSec < 60) {
-      subText = 'เมื่อสักครู่';
+      subText = 'Just now';
     } else if (diffSec < 3600) {
-      subText = `เมื่อ ${Math.floor(diffSec / 60)} นาทีที่แล้ว`;
+      subText = `${Math.floor(diffSec / 60)}m ago`;
     } else {
-      subText = `เมื่อ ${Math.floor(diffSec / 3600)} ชม. ที่แล้ว`;
+      subText = `${Math.floor(diffSec / 3600)}h ago`;
     }
 
     return {
@@ -118,14 +118,14 @@ export function formatLastSeen(
 
   let subText: string;
   if (diffDays === 1) {
-    subText = `พบล่าสุด: เมื่อวาน ${timeStr}`;
+    subText = `Last seen: Yesterday ${timeStr}`;
   } else {
     const yearSuffix = nowY !== lsY ? ` ${lsY}` : '';
-    subText = `พบล่าสุด: ${lsD} ${THAI_MONTHS_SHORT[lsM - 1]}${yearSuffix} ${timeStr}`;
+    subText = `Last seen: ${lsD} ${EN_MONTHS_SHORT[lsM - 1]}${yearSuffix} ${timeStr}`;
   }
 
   return {
-    mainText: 'วันนี้ยังไม่มีการเดินทาง',
+    mainText: 'No trips today',
     subText,
     isToday: false,
   };

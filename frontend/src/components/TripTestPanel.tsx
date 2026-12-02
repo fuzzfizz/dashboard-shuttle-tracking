@@ -127,11 +127,11 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
     if (pendingPoint) {
       if (pinMode === 'pick-pickup') {
         setPickupCoordStr(`${pendingPoint.lat}, ${pendingPoint.lng}`);
-        setPickupName('จุดรับ (ระบุบนแผนที่)');
+        setPickupName('Pickup (Pinned on Map)');
         onSetPinMode?.('idle');
       } else if (pinMode === 'pick-dropoff') {
         setDropoffCoordStr(`${pendingPoint.lat}, ${pendingPoint.lng}`);
-        setDropoffName('จุดส่ง (ระบุบนแผนที่)');
+        setDropoffName('Dropoff (Pinned on Map)');
         onSetPinMode?.('idle');
       }
     }
@@ -178,17 +178,17 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label="ทดสอบเส้นทาง (Route Test)"
+          aria-label="Route Test"
           className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800 shadow-md backdrop-blur-md text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-all min-h-[40px]"
         >
           <Route className="w-4 h-4 text-[#4a7c0b]" />
-          <span>ทดสอบเส้นทาง</span>
+          <span>Route Test</span>
           {activeTrip && (
             <span className="flex items-center gap-1.5 text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full font-mono border border-emerald-300 dark:border-emerald-800">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               {progressMetrics
-                ? `เหลือ ${progressMetrics.remainingDistanceKm.toFixed(1)} กม. (${progressMetrics.formattedEta})`
-                : 'เริ่มทริปแล้ว'}
+                ? `${progressMetrics.remainingDistanceKm.toFixed(1)} km left (${progressMetrics.formattedEta})`
+                : 'Trip Started'}
             </span>
           )}
         </button>
@@ -201,7 +201,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
           <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
               <Route className="w-4 h-4 text-[#4a7c0b]" />
-              <span>กำหนดจุดรับ-ส่ง สำหรับทดสอบ</span>
+              <span>Set Pickup & Dropoff for Test</span>
             </div>
             <button
               type="button"
@@ -222,7 +222,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
               htmlFor="test-vehicle-select"
               className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1"
             >
-              เลือกรถที่ต้องการทดสอบ:
+              Select Vehicle:
             </label>
             <div className="relative flex items-center">
               <Bus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 shrink-0" />
@@ -250,7 +250,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
           <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" /> จุดรับ (Pickup)
+                <MapPin className="w-3.5 h-3.5" /> Pickup
               </span>
             </div>
 
@@ -260,14 +260,14 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
                 htmlFor="pickup-coord-input"
                 className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5"
               >
-                พิกัดจุดรับ (Lat, Lng)
+                Pickup Coordinates (Lat, Lng)
               </label>
               <div className="relative flex items-center">
                 <input
                   id="pickup-coord-input"
-                  aria-label="พิกัดจุดรับ"
+                  aria-label="Pickup Coordinates"
                   type="text"
-                  placeholder="เช่น 18.7883, 98.9853 หรือวางพิกัดรวม"
+                  placeholder="e.g. 18.7883, 98.9853 or paste coordinates"
                   value={pickupCoordStr}
                   onChange={(e) => setPickupCoordStr(e.target.value)}
                   className="w-full pl-7 pr-2 py-1 text-xs font-mono rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 placeholder:font-sans focus:ring-1 focus:ring-emerald-500 outline-none"
@@ -279,13 +279,13 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
             {/* Location Name */}
             <div>
               <label htmlFor="pickup-name-input" className="sr-only">
-                ชื่อจุดรับ
+                Pickup Location Name
               </label>
               <input
                 id="pickup-name-input"
-                aria-label="ชื่อจุดรับ"
+                aria-label="Pickup Location Name"
                 type="text"
-                placeholder="ชื่อสถานที่จุดรับ (เช่น คณะเภสัชฯ)"
+                placeholder="Pickup location name (e.g. คณะเภสัชฯ)"
                 value={pickupName}
                 onChange={(e) => setPickupName(e.target.value)}
                 className="w-full px-2 py-1 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:ring-1 focus:ring-emerald-500 outline-none"
@@ -297,7 +297,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
           <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-1">
-                <Flag className="w-3.5 h-3.5" /> จุดส่ง (Dropoff)
+                <Flag className="w-3.5 h-3.5" /> Dropoff
               </span>
             </div>
 
@@ -307,14 +307,14 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
                 htmlFor="dropoff-coord-input"
                 className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5"
               >
-                พิกัดจุดส่ง (Lat, Lng)
+                Dropoff Coordinates (Lat, Lng)
               </label>
               <div className="relative flex items-center">
                 <input
                   id="dropoff-coord-input"
-                  aria-label="พิกัดจุดส่ง"
+                  aria-label="Dropoff Coordinates"
                   type="text"
-                  placeholder="เช่น 18.7900, 98.9900 หรือวางพิกัดรวม"
+                  placeholder="e.g. 18.7900, 98.9900 or paste coordinates"
                   value={dropoffCoordStr}
                   onChange={(e) => setDropoffCoordStr(e.target.value)}
                   className="w-full pl-7 pr-2 py-1 text-xs font-mono rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 placeholder:font-sans focus:ring-1 focus:ring-rose-500 outline-none"
@@ -326,13 +326,13 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
             {/* Location Name */}
             <div>
               <label htmlFor="dropoff-name-input" className="sr-only">
-                ชื่อจุดส่ง
+                Dropoff Location Name
               </label>
               <input
                 id="dropoff-name-input"
-                aria-label="ชื่อจุดส่ง"
+                aria-label="Dropoff Location Name"
                 type="text"
-                placeholder="ชื่อสถานที่จุดส่ง (เช่น รพ.มหาราชฯ)"
+                placeholder="Dropoff location name (e.g. รพ.มหาราชฯ)"
                 value={dropoffName}
                 onChange={(e) => setDropoffName(e.target.value)}
                 className="w-full px-2 py-1 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:ring-1 focus:ring-rose-500 outline-none"
@@ -344,7 +344,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
           {!areCoordsValid && (
             <div className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-900/50">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>กรุณากรอกพิกัดละติจูดและลองจิจูดที่ถูกต้อง</span>
+              <span>Please enter valid latitude and longitude coordinates</span>
             </div>
           )}
 
@@ -365,7 +365,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white text-xs">
                   <Navigation className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>ข้อมูลระยะทางและเวลา</span>
+                  <span>Trip Distance &amp; ETA</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 font-mono text-[10px] font-semibold">
                   {getVehicleDisplayName(activeTrip.vehicleId, vehicleLabels)}
@@ -378,19 +378,19 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
                 <div className="p-2 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/60 flex flex-col justify-between">
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
                     <Route className="w-3 h-3 text-indigo-500 shrink-0" />
-                    <span>ระยะทางจุดเริ่ม ➔ จุดสิ้นสุด</span>
+                    <span>Start ➔ Dropoff Distance</span>
                   </div>
                   <div className="text-sm font-bold text-slate-800 dark:text-slate-100 font-mono mt-1">
                     {progressMetrics.totalDistanceKm.toFixed(2)}{' '}
                     <span className="text-[10px] font-sans font-normal text-slate-500 dark:text-slate-400">
-                      กม.
+                      km
                     </span>
                   </div>
                   <div
                     className="text-[9px] text-slate-400 dark:text-slate-500 truncate mt-0.5"
-                    title={`${activeTrip.pickup.name || 'จุดรับ'} ➔ ${activeTrip.dropoff.name || 'จุดส่ง'}`}
+                    title={`${activeTrip.pickup.name || 'Pickup'} ➔ ${activeTrip.dropoff.name || 'Dropoff'}`}
                   >
-                    {activeTrip.pickup.name || 'จุดรับ'} ➔ {activeTrip.dropoff.name || 'จุดส่ง'}
+                    {activeTrip.pickup.name || 'Pickup'} ➔ {activeTrip.dropoff.name || 'Dropoff'}
                   </div>
                 </div>
 
@@ -412,7 +412,7 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
               {/* Progress Bar */}
               <div className="space-y-1">
                 <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                  <span>ความคืบหน้าการเดินทาง</span>
+                  <span>Trip Progress</span>
                   <span className="font-mono">{progressMetrics.progressPercent}%</span>
                 </div>
                 <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
@@ -427,24 +427,24 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
               {roundStage === 'dwelling-dropoff' && (
                 <div className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold p-1.5 rounded-lg flex items-center gap-1.5 bg-amber-100/70 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800/50">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping inline-block shrink-0" />
-                  <span>🟡 ถึงจุดส่งแล้ว — กำลังจอดส่งผู้โดยสารลงรถ (1 นาที)</span>
+                  <span>🟡 Arrived at dropoff — unloading passengers (1 min)</span>
                 </div>
               )}
               {roundStage === 'arrived-dropoff' && (
                 <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold p-1.5 rounded-lg flex items-center gap-1.5 bg-emerald-100/70 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800/50">
-                  <span>🏁 ส่งผู้โดยสารเสร็จสิ้น — กำลังเดินทางกลับจุดรับ</span>
+                  <span>🏁 Dropoff completed — returning to pickup</span>
                 </div>
               )}
               {roundStage === 'waiting-pickup' && (
                 <div className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold p-1.5 rounded-lg flex items-center gap-1.5 bg-amber-100/60 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800/50">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                  <span>⏳ รถกำลังเดินทางกลับไปยังจุดรับ (เตรียมเริ่มรอบใหม่)</span>
+                  <span>⏳ Returning to pickup (ready for next round)</span>
                 </div>
               )}
               {roundStage === 'in-transit' && (
                 <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold p-1.5 rounded-lg flex items-center gap-1.5 bg-emerald-100/70 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800/50">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                  <span>🟢 กำลังเดินทางไปยังจุดส่ง (บันทึกรอยทางสีเขียว)</span>
+                  <span>🟢 En route to dropoff (recording green trail)</span>
                 </div>
               )}
             </div>
@@ -461,12 +461,12 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
               {isCalculating ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>กำลังคำนวณ...</span>
+                  <span>Calculating...</span>
                 </>
               ) : (
                 <>
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>คำนวณและเริ่มทริป</span>
+                  <span>Calculate &amp; Start Trip</span>
                 </>
               )}
             </button>
@@ -475,8 +475,8 @@ export const TripTestPanel: React.FC<TripTestPanelProps> = ({
               <button
                 type="button"
                 onClick={handleClear}
-                aria-label="ล้างเส้นทาง"
-                title="ล้างเส้นทาง / จบทริป"
+                aria-label="Clear Route"
+                title="Clear Route / End Trip"
                 className="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-950 dark:text-slate-400 dark:hover:text-rose-300 transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
               >
                 <Trash2 className="w-4 h-4" />

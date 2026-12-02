@@ -116,23 +116,23 @@ describe('ShuttleMap', () => {
     expect(offlineIcon.options.html).toContain('grayscale(100%)');
   });
 
-  it('renders vehicle name in a realistic license plate frame with thick stamped border, mounting rivets, and downward pointer arrow', () => {
+  it('renders vehicle name in a rounded license plate holder frame with top clip bar, bottom lip, and downward pointer arrow', () => {
     const thaiPlate = '1กข 9999';
     const icon = createVehicleIcon(0, false, thaiPlate, true);
     const html = icon.options.html as string;
 
     expect(html).toContain('vehicle-license-plate');
     expect(html).toContain('1กข 9999');
-    // Realistic license plate design cues: white plate background, thick crisp border, rivets
+    // License plate holder design cues: white plate background, rounded border, top center tab, full bottom lip
     expect(html).toContain('background: #ffffff');
-    expect(html).toContain('border: 2px solid #1e293b');
-    expect(html).toContain('border-radius: 4px');
-    // Contains screw rivets
-    expect(html).toContain('border-radius: 50%');
+    expect(html).toContain('border: 2px solid #0f172a');
+    expect(html).toContain('border-radius: 5px');
+    expect(html).toContain('plate-top-tab');
+    expect(html).toContain('plate-bottom-bar');
     // Contains downward pointer arrow connecting badge to vehicle
     expect(html).toContain('plate-pointer');
-    expect(html).toContain('stroke="#1e293b"');
-    expect(html).toContain('stroke-width="2"');
+    expect(html).toContain('fill="#0f172a"');
+    expect(html).toContain('stroke="#0f172a"');
   });
 
   it('highlights license plate frame and downward pointer with glowing accent when selected', () => {
@@ -142,7 +142,10 @@ describe('ShuttleMap', () => {
     expect(html).toContain('vehicle-license-plate');
     expect(html).toContain('0 0 0 2px #5c990e');
     expect(html).toContain('2px solid #4a7c0b');
+    expect(html).toContain('plate-top-tab');
+    expect(html).toContain('plate-bottom-bar');
     expect(html).toContain('plate-pointer');
+    expect(html).toContain('fill="#4a7c0b"');
     expect(html).toContain('stroke="#4a7c0b"');
   });
 
@@ -305,7 +308,7 @@ describe('ShuttleMap', () => {
 
     const recenterBtn = getByTestId('map-recenter-button');
     expect(recenterBtn).toBeInTheDocument();
-    expect(getByText('กลับสู่ตำแหน่งรถ')).toBeInTheDocument();
+    expect(getByText('Re-center Vehicle')).toBeInTheDocument();
 
     recenterBtn.click();
     expect(flyToSpy).toHaveBeenCalledWith([18.7900, 98.9800], expect.any(Number), { duration: 0.8 });
@@ -320,7 +323,7 @@ describe('ShuttleMap', () => {
 
     const recenterBtn = getByTestId('map-recenter-button');
     expect(recenterBtn).toBeInTheDocument();
-    expect(getByText('รีเซ็ตมุมมอง')).toBeInTheDocument();
+    expect(getByText('Reset View')).toBeInTheDocument();
   });
 
   it('renders MapRecenterButton with multiple fleet count in overview mode and fits bounds on click', () => {
@@ -341,7 +344,7 @@ describe('ShuttleMap', () => {
     );
 
     const recenterBtn = getByTestId('map-recenter-button');
-    expect(getByText('จัดมุมมองรถทั้งหมด (2 คัน)')).toBeInTheDocument();
+    expect(getByText('Fit All (2)')).toBeInTheDocument();
 
     recenterBtn.click();
     expect(fitBoundsSpy).toHaveBeenCalled();
@@ -414,7 +417,7 @@ describe('ShuttleMap', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /route test/i })).toBeInTheDocument();
   });
 
   it('renders only the selected vehicle marker when selectedVehicleId is specified', () => {

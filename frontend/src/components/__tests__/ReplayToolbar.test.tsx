@@ -41,7 +41,7 @@ describe('ReplayToolbar', () => {
     expect(screen.getByDisplayValue('2026-10-28')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Shuttle 1')).toBeInTheDocument();
     expect(screen.getByText(/24.8/)).toBeInTheDocument();
-    expect(screen.getByText(/1,420 จุด/)).toBeInTheDocument();
+    expect(screen.getByText(/1,420 pts/)).toBeInTheDocument();
   });
 
   it('triggers onDateChange when date is modified', () => {
@@ -101,7 +101,7 @@ describe('ReplayToolbar', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /รีเฟรช/i }));
+    fireEvent.click(screen.getByRole('button', { name: /refresh data/i }));
     expect(onRefresh).toHaveBeenCalled();
   });
 
@@ -146,8 +146,8 @@ describe('ReplayToolbar', () => {
       />
     );
 
-    const prevButton = screen.getByRole('button', { name: 'วันก่อนหน้า' });
-    const nextButton = screen.getByRole('button', { name: 'วันถัดไป' });
+    const prevButton = screen.getByRole('button', { name: 'Previous day' });
+    const nextButton = screen.getByRole('button', { name: 'Next day' });
 
     expect(prevButton).not.toBeDisabled();
     expect(nextButton).not.toBeDisabled();
@@ -176,8 +176,8 @@ describe('ReplayToolbar', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: 'วันก่อนหน้า' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'วันถัดไป' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous day' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next day' })).not.toBeDisabled();
 
     rerender(
       <ReplayToolbar
@@ -192,8 +192,8 @@ describe('ReplayToolbar', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: 'วันถัดไป' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'วันก่อนหน้า' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous day' })).not.toBeDisabled();
   });
 
 
@@ -211,7 +211,7 @@ describe('ReplayToolbar', () => {
       />
     );
 
-    expect(screen.getByText('บันทึกย้อนหลัง 14 วัน')).toBeInTheDocument();
-    expect(screen.getByText(/45.2 กม.\/ชม./)).toBeInTheDocument();
+    expect(screen.getByText('14-day retention')).toBeInTheDocument();
+    expect(screen.getByText(/45.2 km\/h/)).toBeInTheDocument();
   });
 });

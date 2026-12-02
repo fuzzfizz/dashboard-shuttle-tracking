@@ -69,7 +69,7 @@ describe('ReplayMap', () => {
       />
     );
 
-    expect(screen.getByText(/กำลังโหลดข้อมูลเส้นทาง/i)).toBeInTheDocument();
+    expect(screen.getByText(/Loading trip route/i)).toBeInTheDocument();
   });
 
   it('renders empty state banner when no points and not loading', () => {
@@ -79,12 +79,12 @@ describe('ReplayMap', () => {
         traversedPoints={[]}
         currentPoint={null}
         isLoading={false}
-        emptyMessage="ไม่พบข้อมูลการเดินรถในวันที่เลือก"
+        emptyMessage="No trip data found for selected date"
       />
     );
 
-    expect(screen.getByText(/ไม่พบข้อมูลการเดินรถในวันที่เลือก/i)).toBeInTheDocument();
-    expect(screen.getByText(/กรุณาเลือกวันที่หรือรถคันอื่นจากแถบเครื่องมือด้านบน/i)).toBeInTheDocument();
+    expect(screen.getByText(/No trip data found for selected date/i)).toBeInTheDocument();
+    expect(screen.getByText(/Please select another date or vehicle/i)).toBeInTheDocument();
   });
 
   it('renders default empty message when emptyMessage prop is omitted', () => {
@@ -97,7 +97,7 @@ describe('ReplayMap', () => {
       />
     );
 
-    expect(screen.getByText(/ไม่พบประวัติการเดินรถในวันที่เลือก/i)).toBeInTheDocument();
+    expect(screen.getByText(/No trip history found for the selected date/i)).toBeInTheDocument();
   });
 
   it('fits bounds when points length >= 2', () => {

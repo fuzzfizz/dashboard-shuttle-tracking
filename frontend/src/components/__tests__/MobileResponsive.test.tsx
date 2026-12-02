@@ -44,15 +44,15 @@ describe('Mobile Responsive Ergonomics & Clarity', () => {
     );
 
     // Verify search input has mobile-safe text size
-    const searchInput = screen.getByPlaceholderText(/ค้นหาหมายเลขรถ/i);
+    const searchInput = screen.getByPlaceholderText(/search vehicle/i);
     expect(searchInput.className).toContain('text-sm');
 
     // Verify mobile card has min-h-[44px]
     const mobileCard = screen.getByTestId('mobile-vehicle-card-BUS-01');
     expect(mobileCard.className).toContain('min-h-[44px]');
     expect(mobileCard).toHaveTextContent('26.40 km');
-    expect(mobileCard).toHaveTextContent(/อัปเดตล่าสุด/);
-    expect(mobileCard).toHaveTextContent(/ออนไลน์|Live/);
+    expect(mobileCard).toHaveTextContent(/Last Seen/);
+    expect(mobileCard).toHaveTextContent(/Online|Live/);
 
     // Verify mobile card button has min-h-[44px]
     const viewButton = screen.getByRole('button', { name: /view map for bus-01/i });
@@ -126,7 +126,7 @@ describe('Mobile Responsive Ergonomics & Clarity', () => {
       />
     );
 
-    const refreshBtn = screen.getByRole('button', { name: /รีเฟรชข้อมูล/i });
+    const refreshBtn = screen.getByRole('button', { name: /refresh data/i });
     expect(refreshBtn.className).toContain('min-h-[42px]');
     fireEvent.click(refreshBtn);
     expect(onRefresh).toHaveBeenCalled();
@@ -162,13 +162,13 @@ describe('Mobile Responsive Ergonomics & Clarity', () => {
     );
 
     // Open speed popover and click 2x option
-    const speedToggle = screen.getByRole('button', { name: /ความเร็วการเล่น|1x/i });
+    const speedToggle = screen.getByRole('button', { name: /change playback speed|1x/i });
     fireEvent.click(speedToggle);
     const speed2xBtn = screen.getByRole('menuitem', { name: /2x/i });
     fireEvent.click(speed2xBtn);
     expect(onSpeedChange).toHaveBeenCalledWith(2);
 
-    expect(screen.getByText('32.0 กม./ชม.')).toBeInTheDocument();
-    expect(screen.getByText(/12.4 \/ 30.2 กม./)).toBeInTheDocument();
+    expect(screen.getByText('32.0 km/h')).toBeInTheDocument();
+    expect(screen.getByText(/12.4 \/ 30.2 km/)).toBeInTheDocument();
   });
 });

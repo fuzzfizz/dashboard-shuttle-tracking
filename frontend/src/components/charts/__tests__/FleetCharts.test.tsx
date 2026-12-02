@@ -15,17 +15,17 @@ describe('Fleet Sub-Charts', () => {
     expect(screen.getByText('40.0 km')).toBeInTheDocument();
     expect(screen.getByText('BUS-02')).toBeInTheDocument();
     expect(screen.getByText('20.0 km')).toBeInTheDocument();
-    expect(screen.getByText(/ค่าเฉลี่ยฟลีต/i)).toBeInTheDocument();
+    expect(screen.getByText(/Fleet Avg/i)).toBeInTheDocument();
   });
 
   it('renders Trend7DayChart with SVG path and day labels', () => {
     const points = [
-      { date: '2026-10-30', dayLabel: 'ศ. 30', totalDistanceKm: 50, isToday: false },
-      { date: '2026-11-05', dayLabel: 'วันนี้', totalDistanceKm: 80, isToday: true },
+      { date: '2026-10-30', dayLabel: 'Fri 30', totalDistanceKm: 50, isToday: false },
+      { date: '2026-11-05', dayLabel: 'Today', totalDistanceKm: 80, isToday: true },
     ];
     const { container } = render(<Trend7DayChart points={points} />);
-    expect(screen.getByText('ศ. 30')).toBeInTheDocument();
-    expect(screen.getByText('วันนี้')).toBeInTheDocument();
+    expect(screen.getByText('Fri 30')).toBeInTheDocument();
+    expect(screen.getByText('Today')).toBeInTheDocument();
     expect(container.querySelector('svg')).toBeInTheDocument();
     expect(container.querySelector('path')).toBeInTheDocument();
   });
@@ -64,7 +64,7 @@ describe('Fleet Sub-Charts', () => {
     expect(screen.getByText('07:00')).toBeInTheDocument();
     expect(screen.getByText('12:00')).toBeInTheDocument();
     expect(screen.getByText('17:00')).toBeInTheDocument();
-    expect(screen.getByText(/แสดงความหนาแน่นการวิ่งตลอดวัน/i)).toBeInTheDocument();
+    expect(screen.getByText(/Fleet Hourly Activity/i)).toBeInTheDocument();
 
     // Verify SVG and path elements
     const svg = container.querySelector('svg');
@@ -111,11 +111,11 @@ describe('Fleet Sub-Charts', () => {
 
     render(
       <Trend7DayChart
-        points={[{ date: '2026-11-05', dayLabel: 'วันนี้', totalDistanceKm: 25, isToday: true }]}
+        points={[{ date: '2026-11-05', dayLabel: 'Today', totalDistanceKm: 25, isToday: true }]}
         selectedVehicleId="BUS-01"
       />
     );
-    expect(screen.getByText('ปริมาณระยะทางสะสมของ BUS-01 (กม./วัน)')).toBeInTheDocument();
+    expect(screen.getByText('Total Distance for BUS-01 (km/day)')).toBeInTheDocument();
 
     render(
       <HourlyActivityChart
@@ -123,13 +123,13 @@ describe('Fleet Sub-Charts', () => {
         selectedVehicleId="BUS-01"
       />
     );
-    expect(screen.getByText('แสดงความหนาแน่นการวิ่งของ BUS-01')).toBeInTheDocument();
+    expect(screen.getByText('Hourly Activity for BUS-01')).toBeInTheDocument();
   });
 
   it('renders Trend7DayChart with 30 points for monthly trend without overlapping labels', () => {
     const points30 = Array.from({ length: 30 }, (_, i) => ({
       date: `2026-11-${String(i + 1).padStart(2, '0')}`,
-      dayLabel: `${i + 1} พ.ย.`,
+      dayLabel: `${i + 1} Nov`,
       totalDistanceKm: 20 + (i % 5) * 5,
       isToday: i === 29,
     }));
@@ -138,16 +138,16 @@ describe('Fleet Sub-Charts', () => {
     expect(container.querySelector('svg')).toBeInTheDocument();
     expect(container.querySelector('path')).toBeInTheDocument();
     expect(
-      screen.getByText('ปริมาณระยะทางสะสมของกองรถ (กม./วัน ย้อนหลัง 30 วัน)')
+      screen.getByText('Total Fleet Distance (km/day, last 30 days)')
     ).toBeInTheDocument();
     // Verify decimation: not every single day label is rendered as full text to avoid clutter
-    const renderedTexts = screen.getAllByText(/พ.ย.|วันนี้/);
+    const renderedTexts = screen.getAllByText(/Nov|Today/);
     expect(renderedTexts.length).toBeLessThanOrEqual(10);
     expect(renderedTexts.length).toBeGreaterThanOrEqual(4);
   });
 
   it('renders Trend7DayChart with 12 points for yearly trend showing monthly labels', () => {
-    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const points12 = months.map((m, i) => ({
       date: `2026-${String(i + 1).padStart(2, '0')}-01`,
       dayLabel: m,
@@ -163,27 +163,27 @@ describe('Fleet Sub-Charts', () => {
         vehicleLabel="BUS-01 (Express)"
       />
     );
-    expect(screen.getByText('ม.ค.')).toBeInTheDocument();
-    expect(screen.getByText('ธ.ค.')).toBeInTheDocument();
+    expect(screen.getByText('Jan')).toBeInTheDocument();
+    expect(screen.getByText('Dec')).toBeInTheDocument();
     expect(
-      screen.getByText('ปริมาณระยะทางสะสมของ BUS-01 (Express) (กม./เดือน ย้อนหลัง 12 เดือน)')
+      screen.getByText('Total Distance for BUS-01 (Express) (km/month, last 12 months)')
     ).toBeInTheDocument();
   });
 
   it('renders Trend7DayChart with week timeframe header', () => {
     const points = [
-      { date: '2026-11-05', dayLabel: 'วันนี้', totalDistanceKm: 25, isToday: true },
+      { date: '2026-11-05', dayLabel: 'Today', totalDistanceKm: 25, isToday: true },
     ];
     render(<Trend7DayChart points={points} timeframe="week" selectedVehicleId="BUS-01" />);
     expect(
-      screen.getByText('ปริมาณระยะทางสะสมของ BUS-01 (กม./วัน ย้อนหลัง 7 วัน)')
+      screen.getByText('Total Distance for BUS-01 (km/day, last 7 days)')
     ).toBeInTheDocument();
   });
 
-  it('displays "เดือนนี้" instead of "วันนี้" in tooltip badge when hovered on the current month in yearly trend chart', () => {
+  it('displays "This Month" instead of "Today" in tooltip badge when hovered on the current month in yearly trend chart', () => {
     const points12 = [
-      { date: '2026-10-01', dayLabel: 'ต.ค.', totalDistanceKm: 250, isToday: false },
-      { date: '2026-11-01', dayLabel: 'พ.ย.', totalDistanceKm: 420.5, isToday: true },
+      { date: '2026-10-01', dayLabel: 'Oct', totalDistanceKm: 250, isToday: false },
+      { date: '2026-11-01', dayLabel: 'Nov', totalDistanceKm: 420.5, isToday: true },
     ];
 
     const { container } = render(<Trend7DayChart points={points12} timeframe="year" />);
@@ -198,9 +198,9 @@ describe('Fleet Sub-Charts', () => {
 
     const tooltip = container.querySelector('[data-testid="trend-tooltip"]');
     expect(tooltip).toBeInTheDocument();
-    expect(tooltip).toHaveTextContent('เดือนนี้');
-    expect(tooltip).not.toHaveTextContent('วันนี้');
-    expect(tooltip).toHaveTextContent('เดือน พ.ย.');
+    expect(tooltip).toHaveTextContent('This Month');
+    expect(tooltip).not.toHaveTextContent('Today');
+    expect(tooltip).toHaveTextContent('Month: Nov');
     expect(tooltip).toHaveTextContent('420.5 km');
   });
 });

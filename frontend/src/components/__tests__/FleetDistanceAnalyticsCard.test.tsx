@@ -45,7 +45,7 @@ describe('FleetDistanceAnalyticsCard', () => {
     );
 
     // Header title
-    expect(screen.getByText('สถิติระยะทางวิ่ง')).toBeInTheDocument();
+    expect(screen.getByText('Distance Analytics')).toBeInTheDocument();
     // Executive KPI stat cards are removed as requested
     expect(screen.queryByText('ระยะทางรวมวันนี้')).toBeNull();
     expect(screen.queryByText('เฉลี่ยต่อคัน')).toBeNull();
@@ -65,15 +65,15 @@ describe('FleetDistanceAnalyticsCard', () => {
     );
 
     // Both panels visible simultaneously by default (Today comparison + 7-day trend)
-    expect(screen.getByText('เปรียบเทียบรายคัน')).toBeInTheDocument();
-    expect(screen.getByText('แนวโน้มระยะทาง')).toBeInTheDocument();
-    expect(screen.getByText('7 วันย้อนหลัง')).toBeInTheDocument();
+    expect(screen.getByText('Vehicle Comparison')).toBeInTheDocument();
+    expect(screen.getByText('Distance Trend')).toBeInTheDocument();
+    expect(screen.getByText('Last 7 Days')).toBeInTheDocument();
     expect(screen.getAllByText('BUS-01').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/ปริมาณระยะทางสะสมของกองรถ/i)).toBeInTheDocument();
+    expect(screen.getByText(/Total Fleet Distance/i)).toBeInTheDocument();
 
     // Hourly activity chart is removed
-    expect(screen.queryByText(/กิจกรรมรายชั่วโมง/i)).toBeNull();
-    expect(screen.queryByText(/แสดงความหนาแน่นการวิ่ง/i)).toBeNull();
+    expect(screen.queryByText(/Hourly Activity/i)).toBeNull();
+    expect(screen.queryByText(/Fleet Hourly Activity/i)).toBeNull();
   });
 
   it('toggles collapse and expand when header toggle is clicked', () => {
@@ -85,14 +85,14 @@ describe('FleetDistanceAnalyticsCard', () => {
       />
     );
 
-    const toggleBtn = screen.getByRole('button', { name: /ย่อการ์ด|ขยายการ์ด/i });
+    const toggleBtn = screen.getByRole('button', { name: /collapse analytics card|expand analytics card/i });
     fireEvent.click(toggleBtn);
-    expect(screen.queryByText('เปรียบเทียบรายคัน')).toBeNull();
-    expect(screen.queryByText('แนวโน้มระยะทาง')).toBeNull();
+    expect(screen.queryByText('Vehicle Comparison')).toBeNull();
+    expect(screen.queryByText('Distance Trend')).toBeNull();
 
     fireEvent.click(toggleBtn);
-    expect(screen.getByText('เปรียบเทียบรายคัน')).toBeInTheDocument();
-    expect(screen.getByText('แนวโน้มระยะทาง')).toBeInTheDocument();
+    expect(screen.getByText('Vehicle Comparison')).toBeInTheDocument();
+    expect(screen.getByText('Distance Trend')).toBeInTheDocument();
   });
 
   it('renders Vehicle Selector with all options and allows vehicle selection', () => {
@@ -110,11 +110,11 @@ describe('FleetDistanceAnalyticsCard', () => {
     );
 
     // Vehicle selector exists with accessible label
-    const selector = screen.getByRole('combobox', { name: /เลือกคันรถสำหรับดูกราฟ/i });
+    const selector = screen.getByRole('combobox', { name: /select vehicle for charts/i });
     expect(selector).toBeInTheDocument();
 
     // Options exist: 'all', 'BUS-01', 'BUS-02', 'BUS-03'
-    expect(screen.getByRole('option', { name: /^ทุกคัน$/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^All Vehicles$/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /BUS-01/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /BUS-02/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /BUS-03/i })).toBeInTheDocument();
@@ -135,10 +135,10 @@ describe('FleetDistanceAnalyticsCard', () => {
       />
     );
 
-    const selector = screen.getByRole('combobox', { name: /เลือกคันรถสำหรับดูกราฟ/i });
+    const selector = screen.getByRole('combobox', { name: /select vehicle for charts/i });
     fireEvent.change(selector, { target: { value: 'BUS-01' } });
 
-    expect(screen.getByText(/ปริมาณระยะทางสะสมของ BUS-01/i)).toBeInTheDocument();
+    expect(screen.getByText(/Total Distance for BUS-01/i)).toBeInTheDocument();
   });
 
   it('highlights the selected vehicle row in VehicleComparisonChart', () => {
@@ -150,7 +150,7 @@ describe('FleetDistanceAnalyticsCard', () => {
       />
     );
 
-    const selector = screen.getByRole('combobox', { name: /เลือกคันรถสำหรับดูกราฟ/i });
+    const selector = screen.getByRole('combobox', { name: /select vehicle for charts/i });
     fireEvent.change(selector, { target: { value: 'BUS-01' } });
 
     // Selected vehicle row should have data-selected="true"
@@ -160,7 +160,7 @@ describe('FleetDistanceAnalyticsCard', () => {
   });
 
   describe('Timeframe Selector & Dynamic Tabs (Task 4)', () => {
-    it('renders 4 timeframe buttons (วันนี้, สัปดาห์, เดือน, ปี) with วันนี้ pressed by default', () => {
+    it('renders 4 timeframe buttons (Today, Week, Month, Year) with Today pressed by default', () => {
       render(
         <FleetDistanceAnalyticsCard
           dailyMetrics={mockDailyMetrics}
@@ -169,10 +169,10 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      const todayBtn = screen.getByRole('button', { name: 'วันนี้' });
-      const weekBtn = screen.getByRole('button', { name: 'สัปดาห์' });
-      const monthBtn = screen.getByRole('button', { name: 'เดือน' });
-      const yearBtn = screen.getByRole('button', { name: 'ปี' });
+      const todayBtn = screen.getByRole('button', { name: 'Today' });
+      const weekBtn = screen.getByRole('button', { name: 'Week' });
+      const monthBtn = screen.getByRole('button', { name: 'Month' });
+      const yearBtn = screen.getByRole('button', { name: 'Year' });
 
       expect(todayBtn).toBeInTheDocument();
       expect(weekBtn).toBeInTheDocument();
@@ -194,10 +194,10 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      const todayBtn = screen.getByRole('button', { name: 'วันนี้' });
-      const weekBtn = screen.getByRole('button', { name: 'สัปดาห์' });
-      const monthBtn = screen.getByRole('button', { name: 'เดือน' });
-      const yearBtn = screen.getByRole('button', { name: 'ปี' });
+      const todayBtn = screen.getByRole('button', { name: 'Today' });
+      const weekBtn = screen.getByRole('button', { name: 'Week' });
+      const monthBtn = screen.getByRole('button', { name: 'Month' });
+      const yearBtn = screen.getByRole('button', { name: 'Year' });
 
       fireEvent.click(weekBtn);
       expect(todayBtn).toHaveAttribute('aria-pressed', 'false');
@@ -221,20 +221,20 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      // 1. Today: Comparison shows วันนี้, Trend defaults to 7 วันย้อนหลัง
-      expect(screen.getByText('7 วันย้อนหลัง')).toBeInTheDocument();
+      // 1. Today: Comparison shows Today, Trend defaults to Last 7 Days
+      expect(screen.getByText('Last 7 Days')).toBeInTheDocument();
 
-      // 2. Week: Trend shows 7 วันย้อนหลัง
-      fireEvent.click(screen.getByRole('button', { name: 'สัปดาห์' }));
-      expect(screen.getByText('7 วันย้อนหลัง')).toBeInTheDocument();
+      // 2. Week: Trend shows Last 7 Days
+      fireEvent.click(screen.getByRole('button', { name: 'Week' }));
+      expect(screen.getByText('Last 7 Days')).toBeInTheDocument();
 
-      // 3. Month: Trend shows 30 วันย้อนหลัง
-      fireEvent.click(screen.getByRole('button', { name: 'เดือน' }));
-      expect(screen.getByText('30 วันย้อนหลัง')).toBeInTheDocument();
+      // 3. Month: Trend shows Last 30 Days
+      fireEvent.click(screen.getByRole('button', { name: 'Month' }));
+      expect(screen.getByText('Last 30 Days')).toBeInTheDocument();
 
-      // 4. Year: Trend shows 12 เดือนย้อนหลัง
-      fireEvent.click(screen.getByRole('button', { name: 'ปี' }));
-      expect(screen.getByText('12 เดือนย้อนหลัง')).toBeInTheDocument();
+      // 4. Year: Trend shows Last 12 Months
+      fireEvent.click(screen.getByRole('button', { name: 'Year' }));
+      expect(screen.getByText('Last 12 Months')).toBeInTheDocument();
     });
 
     it('keeps both charts rendered when switching between timeframes', () => {
@@ -246,13 +246,13 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'สัปดาห์' }));
-      expect(screen.getByText(/ระยะทางรถแต่ละคัน/i)).toBeInTheDocument();
-      expect(screen.getByText(/ปริมาณระยะทางสะสมของกองรถ/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Week' }));
+      expect(screen.getByText(/Distance per Vehicle/i)).toBeInTheDocument();
+      expect(screen.getByText(/Total Fleet Distance/i)).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'เดือน' }));
-      expect(screen.getByText(/ระยะทางรถแต่ละคัน/i)).toBeInTheDocument();
-      expect(screen.getByText(/ปริมาณระยะทางสะสมของกองรถ/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Month' }));
+      expect(screen.getByText(/Distance per Vehicle/i)).toBeInTheDocument();
+      expect(screen.getByText(/Total Fleet Distance/i)).toBeInTheDocument();
     });
 
     it('fetches 30-day records on demand when switching to month and caches the result', async () => {
@@ -273,7 +273,7 @@ describe('FleetDistanceAnalyticsCard', () => {
       );
 
       // Switch to 'month'
-      fireEvent.click(screen.getByRole('button', { name: 'เดือน' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Month' }));
 
       await waitFor(() => {
         expect(fetchSpy).toHaveBeenCalledWith('month', expect.anything());
@@ -282,8 +282,8 @@ describe('FleetDistanceAnalyticsCard', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(1);
 
       // Switch to 'week' and back to 'month' - should use cache and not fetch again
-      fireEvent.click(screen.getByRole('button', { name: 'สัปดาห์' }));
-      fireEvent.click(screen.getByRole('button', { name: 'เดือน' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Week' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Month' }));
 
       expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
@@ -308,7 +308,7 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'ปี' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Year' }));
 
       await waitFor(() => {
         expect(fetchSpy).toHaveBeenCalledWith('year', expect.anything());
@@ -316,7 +316,7 @@ describe('FleetDistanceAnalyticsCard', () => {
 
       // Benchmark text should reflect updated fleet average: (145 + 85) / 2 = 115.0 km
       await waitFor(() => {
-        expect(screen.getByText(/ค่าเฉลี่ยฟลีต \(115\.0 km\)/i)).toBeInTheDocument();
+        expect(screen.getByText(/Fleet Avg \(115\.0 km\)/i)).toBeInTheDocument();
       });
     });
 
@@ -335,7 +335,7 @@ describe('FleetDistanceAnalyticsCard', () => {
         />
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'สัปดาห์' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Week' }));
       expect(fetchSpy).not.toHaveBeenCalled();
     });
   });

@@ -240,22 +240,20 @@ export function createVehicleIcon(
       </svg>`
     : '';
 
-  // License plate frame styling (กรอบป้ายทะเบียนรถ - ขอบหนาเสมือนป้ายจริง)
+  // License plate holder frame styling (กรอบป้ายทะเบียนรถทรงขอบโค้งมีแถบหนีบด้านบนและแถบฐานล่าง)
   const plateBg = isOnline ? '#ffffff' : '#f1f5f9';
   const plateTextColor = isOnline ? '#0f172a' : '#64748b';
   const plateBorderColor = !isOnline
     ? '#94a3b8'
     : isSelected
       ? '#4a7c0b'
-      : '#1e293b';
+      : '#0f172a';
   const plateBorder = `2px solid ${plateBorderColor}`;
   const plateShadow = !isOnline
-    ? '0 1px 3px rgba(0,0,0,0.2), inset 0 0 0 1px rgba(0,0,0,0.1)'
+    ? '0 1px 3px rgba(0,0,0,0.2)'
     : isSelected
-      ? '0 0 0 2px #5c990e, 0 3px 8px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(0,0,0,0.15)'
-      : '0 2px 6px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(0,0,0,0.15)';
-  const screwColor = !isOnline ? '#cbd5e1' : '#94a3b8';
-  const screwBorder = !isOnline ? '#94a3b8' : '#475569';
+      ? '0 0 0 2px #5c990e, 0 3px 8px rgba(0,0,0,0.35)'
+      : '0 2px 6px rgba(0,0,0,0.32)';
 
   const vanShadowFilter = !isOnline
     ? 'grayscale(100%) drop-shadow(0 1px 2px rgba(0,0,0,0.25))'
@@ -265,15 +263,16 @@ export function createVehicleIcon(
 
   const html = `
     <div class="vehicle-marker-inner" style="position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; opacity: ${overallOpacity}; cursor: pointer; transform-origin: center center; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.22s ease;">
-      <!-- Vehicle License Plate Frame with Thick Border & Downward Pointer Arrow (กรอบป้ายทะเบียนรถขอบหนาพร้อมลูกศรชี้ลง - Fixed horizontal orientation) -->
-      <div class="vehicle-license-plate" style="position: absolute; top: -18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4.5px; background: ${plateBg}; color: ${plateTextColor}; font-size: 9.5px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing: 0.6px; padding: 2px 6.5px; border-radius: 4px; border: ${plateBorder}; box-shadow: ${plateShadow}; white-space: nowrap; pointer-events: none; z-index: 10; text-transform: uppercase; transition: box-shadow 0.22s ease;">
-        <span style="display: inline-block; width: 3.5px; height: 3.5px; border-radius: 50%; background: ${screwColor}; border: 0.8px solid ${screwBorder}; flex-shrink: 0;"></span>
-        <span style="line-height: 1.1;">${safeVehicleId}</span>
-        <span style="display: inline-block; width: 3.5px; height: 3.5px; border-radius: 50%; background: ${screwColor}; border: 0.8px solid ${screwBorder}; flex-shrink: 0;"></span>
-        <!-- Downward Arrow Pointer towards Vehicle (ลูกศรชี้ลงไปที่ตัวรถ ขอบหนาเข้ากับกรอบป้าย) -->
-        <svg class="plate-pointer" width="8" height="5" viewBox="0 0 8 5" fill="none" xmlns="http://www.w3.org/2000/svg" style="position: absolute; bottom: -4.5px; left: 50%; transform: translateX(-50%); pointer-events: none; overflow: visible;">
-          <path d="M 0 0 L 4 4.5 L 8 0 Z" fill="${plateBg}" />
-          <path d="M 0.5 0 L 4 4 L 7.5 0" stroke="${plateBorderColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Vehicle License Plate Holder Frame & Downward Pointer Arrow (กรอบป้ายทะเบียนทรงขอบโค้งพร้อมแถบบน-ล่างและลูกศรชี้ลง - Fixed horizontal orientation) -->
+      <div class="vehicle-license-plate" style="position: absolute; top: -22px; left: 50%; transform: translateX(-50%); border-radius: 5px; box-shadow: ${plateShadow}; pointer-events: none; z-index: 10; transition: box-shadow 0.22s ease;">
+        <div class="plate-frame-inner" style="display: flex; flex-direction: column; align-items: stretch; background: ${plateBg}; border: ${plateBorder}; border-radius: 5px; overflow: hidden;">
+          <span class="plate-top-tab" style="display: block; width: 72%; height: 2.5px; margin: 0 auto; background: ${plateBorderColor}; border-radius: 0 0 3px 3px;"></span>
+          <span style="display: block; padding: 2px 6px 1.5px; color: ${plateTextColor}; font-size: 9.5px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing: 0.5px; line-height: 1.05; white-space: nowrap; text-transform: uppercase; text-align: center;">${safeVehicleId}</span>
+          <span class="plate-bottom-bar" style="display: block; width: 100%; height: 3px; background: ${plateBorderColor};"></span>
+        </div>
+        <!-- Downward Arrow Pointer towards Vehicle (ลูกศรชี้ลงไปที่ตัวรถเชื่อมกับฐานกรอบป้าย) -->
+        <svg class="plate-pointer" width="8" height="5" viewBox="0 0 8 5" fill="none" xmlns="http://www.w3.org/2000/svg" style="position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); pointer-events: none; overflow: visible;">
+          <path d="M 0.5 0 L 4 4 L 7.5 0 Z" fill="${plateBorderColor}" stroke="${plateBorderColor}" stroke-width="1" stroke-linejoin="round" />
         </svg>
       </div>
       <!-- Pulse Ring -->
@@ -365,16 +364,16 @@ export const MapRecenterButton: React.FC<{
   };
 
   const labelText = isFocusingVehicle
-    ? 'กลับสู่ตำแหน่งรถ'
+    ? 'Re-center Vehicle'
     : onlineVehicles.length > 1
-      ? `จัดมุมมองรถทั้งหมด (${onlineVehicles.length} คัน)`
+      ? `Fit All (${onlineVehicles.length})`
       : validVehicles.length > 1
-        ? `จัดมุมมองรถทั้งหมด (${validVehicles.length} คัน)`
-        : 'รีเซ็ตมุมมอง';
+        ? `Fit All (${validVehicles.length})`
+        : 'Reset View';
 
   const titleText = isFocusingVehicle
-    ? `เลื่อนแผนที่กลับไปที่ตำแหน่งของ ${selectedVehicleId}`
-    : `จัดมุมมองแผนที่ให้เห็นรถที่ให้บริการทั้งหมด (${onlineVehicles.length || validVehicles.length} คัน)`;
+    ? `Center map on ${selectedVehicleId}`
+    : `Fit map view to all active vehicles (${onlineVehicles.length || validVehicles.length})`;
 
   // Avoid overlap with TelemetryHUD:
   // When in fullscreen mode and focusing a vehicle, TelemetryHUD is rendered at the bottom (height ~140-160px on mobile).

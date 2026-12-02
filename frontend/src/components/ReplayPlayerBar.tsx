@@ -61,7 +61,7 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
   const currentTimeDisplay = currentPoint ? formatTimeHHmmss(currentPoint.recorded_at) : '--:--:--';
   const startTimeDisplay = startTimeStr ? formatTimeHHmmss(startTimeStr) : '--:--:--';
   const endTimeDisplay = endTimeStr ? formatTimeHHmmss(endTimeStr) : '--:--:--';
-  const currentSpeed = currentPoint ? `${currentPoint.speed.toFixed(1)} กม./ชม.` : '0.0 กม./ชม.';
+  const currentSpeed = currentPoint ? `${currentPoint.speed.toFixed(1)} km/h` : '0.0 km/h';
 
   const isDocked = variant === 'docked';
 
@@ -90,8 +90,8 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
           <button
             onClick={onReset}
             disabled={!hasPoints}
-            aria-label="ย้อนกลับจุดเริ่มต้น"
-            title="ย้อนกลับจุดเริ่มต้น"
+            aria-label="Reset to start"
+            title="Reset to start"
             className="p-1.5 sm:p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
           >
             <RotateCcw className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -101,8 +101,8 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
           <button
             onClick={onTogglePlay}
             disabled={!hasPoints}
-            aria-label={isPlaying ? 'หยุดชั่วคราว' : 'เล่น'}
-            title={isPlaying ? 'หยุดชั่วคราว' : 'เล่น'}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            title={isPlaying ? 'Pause' : 'Play'}
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 active:scale-95 transition-all disabled:opacity-40 shrink-0"
           >
             {isPlaying ? <Pause className="w-4 h-4 sm:w-5 sm:h-5" /> : <Play className="w-4 h-4 sm:w-5 sm:h-5 ml-0.5" />}
@@ -133,13 +133,13 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
             <button
               type="button"
               onClick={() => setIsSpeedMenuOpen((prev) => !prev)}
-              aria-label="เปลี่ยนความเร็วการเล่น"
-              title="ความเร็วการเล่น"
+              aria-label="Change playback speed"
+              title="Playback speed"
               aria-expanded={isSpeedMenuOpen}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 text-xs font-mono font-semibold shadow-xs transition-all min-h-[36px]"
             >
               <Zap className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span className="hidden sm:inline font-sans font-medium text-slate-500 dark:text-slate-400">ความเร็ว:</span>
+              <span className="hidden sm:inline font-sans font-medium text-slate-500 dark:text-slate-400">Speed:</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-bold">{speedMultiplier}x</span>
               <ChevronUp className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${isSpeedMenuOpen ? 'rotate-180 text-emerald-500' : ''}`} />
             </button>
@@ -147,11 +147,11 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
             {isSpeedMenuOpen && (
               <div
                 role="menu"
-                aria-label="เลือกความเร็วการเล่น"
+                aria-label="Select playback speed"
                 className="absolute bottom-full right-0 mb-2 w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-1.5 z-[1100] animate-in fade-in zoom-in-95 duration-100"
               >
                 <div className="px-2.5 py-1 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">
-                  ความเร็วเล่น
+                  Playback Speed
                 </div>
                 {SPEED_OPTIONS.map((speed) => (
                   <button
@@ -180,7 +180,7 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
         <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 gap-1.5">
           <div className="flex items-center gap-1 font-medium">
             <Clock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span className="hidden xs:inline">เวลา:</span>
+            <span className="hidden xs:inline">Time:</span>
             <span className="font-mono font-semibold text-slate-900 dark:text-white">
               {currentTimeDisplay}
             </span>
@@ -188,7 +188,7 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
 
           <div className="flex items-center gap-1 font-medium">
             <Gauge className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span className="hidden xs:inline">ความเร็ว:</span>
+            <span className="hidden xs:inline">Speed:</span>
             <span className="font-mono font-semibold text-slate-900 dark:text-white">
               {currentSpeed}
             </span>
@@ -196,9 +196,9 @@ export const ReplayPlayerBar: React.FC<ReplayPlayerBarProps> = ({
 
           <div className="flex items-center gap-1 font-medium">
             <Navigation className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span className="hidden xs:inline">ระยะทาง:</span>
+            <span className="hidden xs:inline">Distance:</span>
             <span className="font-mono font-semibold text-slate-900 dark:text-white">
-              {distanceCoveredKm.toFixed(1)} / {totalDistanceKm.toFixed(1)} กม.
+              {distanceCoveredKm.toFixed(1)} / {totalDistanceKm.toFixed(1)} km
             </span>
           </div>
         </div>

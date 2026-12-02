@@ -148,13 +148,13 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
                 <Bus className="w-3.5 h-3.5" />
               </div>
               <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white hidden md:inline">
-                ประวัติเส้นทาง
+                Trip History
               </span>
             </div>
 
             {/* Custom Vehicle Selector matching DailyDistanceTable */}
             <div ref={vehicleMenuRef} className="relative flex items-center shrink-0 z-50">
-              <label htmlFor="fullscreen-vehicle-select" className="sr-only">เลือกรถ</label>
+              <label htmlFor="fullscreen-vehicle-select" className="sr-only">Select Vehicle</label>
               <select
                 id="fullscreen-vehicle-select"
                 aria-label="Fullscreen Select Vehicle"
@@ -178,7 +178,7 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
               >
                 <Bus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>
-                  {effectiveVehicleList.find((v) => v.id === selectedVehicleId)?.name || selectedVehicleId || 'เลือกรถ'}
+                  {effectiveVehicleList.find((v) => v.id === selectedVehicleId)?.name || selectedVehicleId || 'Select Vehicle'}
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${
@@ -190,7 +190,7 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
               {isVehicleMenuOpen && (
                 <div className="absolute left-0 top-full mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-1.5 z-[1200] animate-in fade-in zoom-in-95 duration-100 max-h-72 overflow-y-auto">
                   <div className="px-2.5 py-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">
-                    เลือกรถ
+                    Select Vehicle
                   </div>
                   {effectiveVehicleList.map((v) => {
                     const isSelected = selectedVehicleId === v.id;
@@ -226,8 +226,8 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
             <div className="flex items-center gap-1 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-1 sm:px-2 rounded-2xl shadow-md shrink-0">
               <button
                 type="button"
-                aria-label="วันก่อนหน้า (เต็มจอ)"
-                title="วันก่อนหน้า"
+                aria-label="Previous day (fullscreen)"
+                title="Previous day"
                 disabled={selectedDate <= minDate}
                 onClick={() => setSelectedDate(shiftBangkokDate(selectedDate, -1, minDate, maxDate))}
                 className="p-1 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -237,7 +237,7 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
 
               <div className="flex items-center gap-1 px-1">
                 <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <label htmlFor="fullscreen-date-input" className="sr-only">เลือกวันที่</label>
+                <label htmlFor="fullscreen-date-input" className="sr-only">Select Date</label>
                 <input
                   id="fullscreen-date-input"
                   aria-label="Fullscreen Select Date"
@@ -252,8 +252,8 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
 
               <button
                 type="button"
-                aria-label="วันถัดไป (เต็มจอ)"
-                title="วันถัดไป"
+                aria-label="Next day (fullscreen)"
+                title="Next day"
                 disabled={selectedDate >= maxDate}
                 onClick={() => setSelectedDate(shiftBangkokDate(selectedDate, 1, minDate, maxDate))}
                 className="p-1 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -268,12 +268,12 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
             <button
               onClick={() => setIsMapFullscreen(false)}
               aria-label="Exit full screen"
-              title="ออกจากโหมดเต็มจอ (Esc)"
+              title="Exit fullscreen (Esc)"
               data-testid="minimize-replay-map-button"
               className="flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-white/95 hover:bg-slate-100 dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-800 shadow-md backdrop-blur-md transition-colors text-xs font-semibold min-h-[36px] cursor-pointer"
             >
               <Minimize2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="hidden sm:inline">ออกจากเต็มจอ</span>
+              <span className="hidden sm:inline">Exit Fullscreen</span>
               <kbd className="hidden md:inline-block ml-1 px-1.5 py-0.5 text-[10px] font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-500 dark:text-slate-400">Esc</kbd>
             </button>
           </div>
@@ -333,7 +333,7 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
               <Bus className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <h2 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-white leading-tight whitespace-nowrap">
-              แผนที่เส้นทางย้อนหลัง
+              Historical Trip Map
             </h2>
           </div>
 
@@ -353,12 +353,12 @@ export const HistoricalTripReplay: React.FC<HistoricalTripReplayProps> = ({
           <button
             onClick={() => setIsMapFullscreen(true)}
             aria-label="Expand replay map to full screen"
-            title="ขยายแผนที่เต็มจอ"
+            title="Expand map to fullscreen"
             data-testid="maximize-replay-map-button"
             className="order-2 sm:order-3 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white border border-slate-200 dark:border-slate-700 text-xs font-medium transition-colors min-h-[36px] shadow-sm cursor-pointer whitespace-nowrap shrink-0"
           >
             <Maximize2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="hidden sm:inline">ขยายเต็มจอ</span>
+            <span className="hidden sm:inline">Fullscreen</span>
           </button>
         </div>
 

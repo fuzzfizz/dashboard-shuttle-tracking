@@ -15,7 +15,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
   if (hours.length === 0) {
     return (
       <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs font-sans">
-        ไม่มีข้อมูลความหนาแน่นรายชั่วโมง
+        No hourly activity data available
       </div>
     );
   }
@@ -50,8 +50,8 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
 
   const isVehicleSpecific = Boolean(selectedVehicleId && selectedVehicleId !== 'all');
   const subtitleLabel = isVehicleSpecific
-    ? `แสดงความหนาแน่นการวิ่งของ ${vehicleLabel || selectedVehicleId}`
-    : 'แสดงความหนาแน่นการวิ่งตลอดวัน';
+    ? `Hourly Activity for ${vehicleLabel || selectedVehicleId}`
+    : 'Fleet Hourly Activity';
 
   const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
   const svgRef = React.useRef<SVGSVGElement | null>(null);
@@ -96,7 +96,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
       <div className="flex items-center justify-between text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 px-1 mb-2 font-sans">
         <span>{subtitleLabel}</span>
         <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-          สูงสุด: {maxDist.toFixed(1)} km
+          Max: {maxDist.toFixed(1)} km
         </span>
       </div>
 
@@ -236,7 +236,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
           >
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 font-sans">
               <span>⏰</span>
-              <span>{activeCoord.h.hourLabel} น.</span>
+              <span>{activeCoord.h.hourLabel}</span>
             </div>
             <div className="text-sm font-bold font-mono text-emerald-400 mt-0.5">
               {activeCoord.h.distanceKm.toFixed(1)} <span className="text-xs font-normal text-slate-300">km</span>

@@ -204,7 +204,7 @@ export function compute7DayTrendData(
   referenceDate: Date = new Date(),
   selectedVehicleId?: string | null
 ): TrendDayPoint[] {
-  const thaiDays = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const isVehicleSpecific = Boolean(selectedVehicleId && selectedVehicleId !== 'all');
   const todayDistance = isVehicleSpecific
     ? Math.round((dailyMetrics[selectedVehicleId!]?.total_distance_km ?? 0) * 100) / 100
@@ -235,7 +235,7 @@ export function compute7DayTrendData(
       dist = Math.max(0, Math.round((baseline + variation) * 10) / 10);
     }
 
-    const dayName = i === 0 ? 'วันนี้' : `${thaiDays[d.getDay()]} ${d.getDate()}`;
+    const dayName = i === 0 ? 'Today' : `${dayNames[d.getDay()]} ${d.getDate()}`;
     points.push({
       date: dateStr,
       dayLabel: dayName,
@@ -263,7 +263,7 @@ export function computeTimeframeTrendData(
     return [
       {
         date: dateStr,
-        dayLabel: 'วันนี้',
+        dayLabel: 'Today',
         totalDistanceKm: todayDistance,
         isToday: true,
       },
@@ -275,9 +275,9 @@ export function computeTimeframeTrendData(
   }
 
   if (timeframe === 'month') {
-    const thaiMonths = [
-      'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
-      'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
+    const shortMonths = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     const isVehicleSpecific = Boolean(selectedVehicleId && selectedVehicleId !== 'all');
     const todayDistance = isVehicleSpecific
@@ -315,7 +315,7 @@ export function computeTimeframeTrendData(
       const [, mStr, dayStr] = dateStr.split('-');
       const monthIdx = Number(mStr) - 1;
       const dayNum = Number(dayStr);
-      const dayName = i === 0 ? 'วันนี้' : `${dayNum} ${thaiMonths[monthIdx]}`;
+      const dayName = i === 0 ? 'Today' : `${dayNum} ${shortMonths[monthIdx]}`;
 
       points.push({
         date: dateStr,
@@ -329,9 +329,9 @@ export function computeTimeframeTrendData(
   }
 
   if (timeframe === 'year') {
-    const thaiMonths = [
-      'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
-      'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
+    const shortMonths = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     const isVehicleSpecific = Boolean(selectedVehicleId && selectedVehicleId !== 'all');
     const todayDistance = isVehicleSpecific
@@ -377,7 +377,7 @@ export function computeTimeframeTrendData(
         dist = Math.max(0, Math.round((monthlyBaseline + variation) * 10) / 10);
       }
 
-      const dayLabel = thaiMonths[targetMonth - 1];
+      const dayLabel = shortMonths[targetMonth - 1];
 
       points.push({
         date: dateStr,

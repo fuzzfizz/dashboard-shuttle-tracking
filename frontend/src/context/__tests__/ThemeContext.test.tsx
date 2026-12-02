@@ -19,7 +19,7 @@ describe('ThemeContext', () => {
     vi.restoreAllMocks();
   });
 
-  it('defaults to light theme when no localStorage value exists', () => {
+  it('always uses light theme and removes dark class from documentElement', () => {
     render(
       <ThemeProvider>
         <TestConsumer />
@@ -30,36 +30,24 @@ describe('ThemeContext', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
-  it('toggles theme to dark and adds dark class to documentElement', () => {
+  it('keeps light theme even when toggleTheme is called or dark was previously saved', () => {
+    localStorage.setItem('shuttle_theme', 'dark');
+    document.documentElement.classList.add('dark');
+
     render(
       <ThemeProvider>
         <TestConsumer />
       </ThemeProvider>
     );
+
+    expect(screen.getByTestId('current-theme').textContent).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorage.getItem('shuttle_theme')).toBe('light');
 
     const button = screen.getByRole('button', { name: /Toggle Theme/i });
     fireEvent.click(button);
 
-    expect(screen.getByTestId('current-theme').textContent).toBe('dark');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('shuttle_theme')).toBe('dark');
-
-    fireEvent.click(button);
     expect(screen.getByTestId('current-theme').textContent).toBe('light');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(localStorage.getItem('shuttle_theme')).toBe('light');
-  });
-
-  it('restores dark theme from localStorage if previously saved', () => {
-    localStorage.setItem('shuttle_theme', 'dark');
-
-    render(
-      <ThemeProvider>
-        <TestConsumer />
-      </ThemeProvider>
-    );
-
-    expect(screen.getByTestId('current-theme').textContent).toBe('dark');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 });

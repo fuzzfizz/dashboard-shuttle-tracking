@@ -32,10 +32,10 @@ describe('ReplayPlayerBar', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: /^เล่น$/ })).toBeInTheDocument();
-    expect(screen.getByText('28.5 กม./ชม.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Play$/ })).toBeInTheDocument();
+    expect(screen.getByText('28.5 km/h')).toBeInTheDocument();
     expect(screen.getByText('10:15:45')).toBeInTheDocument();
-    expect(screen.getByText(/10.0 \/ 20.0 กม./)).toBeInTheDocument();
+    expect(screen.getByText(/10.0 \/ 20.0 km/)).toBeInTheDocument();
   });
 
   it('fires onTogglePlay on play button click', () => {
@@ -58,7 +58,7 @@ describe('ReplayPlayerBar', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /^เล่น$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Play$/ }));
     expect(onTogglePlay).toHaveBeenCalled();
   });
 
@@ -83,7 +83,7 @@ describe('ReplayPlayerBar', () => {
     );
 
     // Click speed popover toggle button to open menu
-    const speedToggle = screen.getByRole('button', { name: /เปลี่ยนความเร็วการเล่น|1x/i });
+    const speedToggle = screen.getByRole('button', { name: /change playback speed|1x/i });
     fireEvent.click(speedToggle);
 
     // Select 5x option from menu

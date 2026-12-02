@@ -76,17 +76,17 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
                   {isOnline === false ? (
                     <span className="text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                      <span>ขาดสัญญาณ</span>
+                      <span>Signal Lost</span>
                     </span>
                   ) : isMoving ? (
                     <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      <span>กำลังวิ่ง</span>
+                      <span>Moving</span>
                     </span>
                   ) : (
                     <span className="text-slate-600 dark:text-slate-300 font-medium flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                      <span>จอดพัก</span>
+                      <span>Parked</span>
                     </span>
                   )}
                 </div>
@@ -94,7 +94,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
                 // Overview mode status
                 <div className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                   <Radio className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{status === 'connected' ? 'เชื่อมต่อระบบแล้ว' : status === 'connecting' ? 'กำลังเชื่อมต่อ...' : 'ขาดการเชื่อมต่อ'}</span>
+                  <span>{status === 'connected' ? 'Connected' : status === 'connecting' ? 'Connecting...' : 'Disconnected'}</span>
                 </div>
               )}
 
@@ -114,7 +114,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
             <button
               onClick={onClose}
               aria-label="Deselect vehicle and return to all vehicles overview"
-              title="ปิดและกลับสู่ภาพรวม (Overview)"
+              title="Close and return to Overview"
               className="sm:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center shrink-0"
             >
               <X className="w-4 h-4" />
@@ -132,7 +132,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
               <Gauge className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-normal">ความเร็ว</div>
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-normal">Speed</div>
               <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white leading-tight">
                 {telemetry
                   ? (isOnline === false ? '--' : telemetry.speed.toFixed(1))
@@ -156,7 +156,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
                 <Route className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
-                <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-normal">ระยะทางวันนี้</div>
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-normal">Today&apos;s Distance</div>
                 <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white leading-tight">
                   {distanceUnit === 'mile'
                     ? (dailyDistanceKm * 0.621371192).toFixed(2)
@@ -175,7 +175,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
               <Clock className="w-4 h-4 text-slate-500 dark:text-slate-400" />
             </div>
             <div>
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-normal">อัปเดตล่าสุด</div>
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-normal">Last Seen</div>
               <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white leading-tight">
                 {formatLastSeen(lastSeen)}
               </div>
@@ -187,7 +187,7 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
             <button
               onClick={onClose}
               aria-label="Deselect vehicle and return to all vehicles overview"
-              title="ปิดและกลับสู่ภาพรวม (Overview)"
+              title="Close and return to Overview"
               className="hidden sm:flex p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors shrink-0"
             >
               <X className="w-4 h-4" />

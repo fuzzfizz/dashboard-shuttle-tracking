@@ -53,7 +53,7 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
   traversedPoints,
   currentPoint,
   isLoading,
-  emptyMessage = 'ไม่พบประวัติการเดินรถในวันที่เลือก',
+  emptyMessage = 'No trip history found for the selected date',
   vehicleLabel,
 }) => {
   const fullPositions = useMemo(
@@ -117,7 +117,7 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
         {points.length > 0 && (
           <Marker position={[points[0].lat, points[0].lng]} icon={startIcon}>
             <Tooltip direction="top" offset={[0, -10]}>
-              จุดเริ่มต้น
+              Start
             </Tooltip>
           </Marker>
         )}
@@ -129,7 +129,7 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
             icon={endIcon}
           >
             <Tooltip direction="top" offset={[0, -10]}>
-              จุดสิ้นสุด
+              End
             </Tooltip>
           </Marker>
         )}
@@ -155,7 +155,7 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
         <div className="absolute inset-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm z-[600] flex flex-col items-center justify-center gap-2">
           <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
           <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            กำลังโหลดข้อมูลเส้นทาง...
+            Loading trip route...
           </p>
         </div>
       )}
@@ -171,7 +171,7 @@ export const ReplayMap: React.FC<ReplayMapProps> = ({
               {emptyMessage}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              กรุณาเลือกวันที่หรือรถคันอื่นจากแถบเครื่องมือด้านบน (ระบบจัดเก็บบันทึกย้อนหลัง 14 วัน)
+              Please select another date or vehicle from the toolbar above (14-day retention)
             </p>
           </div>
         </div>

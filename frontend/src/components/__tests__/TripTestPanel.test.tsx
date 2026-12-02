@@ -18,13 +18,13 @@ describe('TripTestPanel', () => {
   it('renders collapsed toggle button by default and expands on click', () => {
     render(<TripTestPanel {...defaultProps} />);
 
-    const toggleBtn = screen.getByRole('button', { name: /ทดสอบเส้นทาง/i });
+    const toggleBtn = screen.getByRole('button', { name: /route test/i });
     expect(toggleBtn).toBeInTheDocument();
-    expect(screen.queryByText('กำหนดจุดรับ-ส่ง สำหรับทดสอบ')).toBeNull();
+    expect(screen.queryByText('Set Pickup & Dropoff for Test')).toBeNull();
 
     // Click expand
     fireEvent.click(toggleBtn);
-    expect(screen.getByText('กำหนดจุดรับ-ส่ง สำหรับทดสอบ')).toBeInTheDocument();
+    expect(screen.getByText('Set Pickup & Dropoff for Test')).toBeInTheDocument();
   });
 
   it('allows manually typing pickup and dropoff coordinates and names', () => {
@@ -32,13 +32,13 @@ describe('TripTestPanel', () => {
     render(<TripTestPanel {...defaultProps} onStartTrip={handleStartTrip} />);
 
     // Expand panel
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
-    const pickupCoordInput = screen.getByLabelText(/พิกัดจุดรับ/i);
-    const pickupNameInput = screen.getByLabelText(/ชื่อจุดรับ/i);
+    const pickupCoordInput = screen.getByLabelText(/pickup coordinates/i);
+    const pickupNameInput = screen.getByLabelText(/pickup location name/i);
 
-    const dropoffCoordInput = screen.getByLabelText(/พิกัดจุดส่ง/i);
-    const dropoffNameInput = screen.getByLabelText(/ชื่อจุดส่ง/i);
+    const dropoffCoordInput = screen.getByLabelText(/dropoff coordinates/i);
+    const dropoffNameInput = screen.getByLabelText(/dropoff location name/i);
 
     // Enter custom coordinates
     fireEvent.change(pickupNameInput, { target: { value: 'หน้าหอพักแพทย์' } });
@@ -47,7 +47,7 @@ describe('TripTestPanel', () => {
     fireEvent.change(dropoffNameInput, { target: { value: 'อาคารเรียนรวม' } });
     fireEvent.change(dropoffCoordInput, { target: { value: '18.79500, 98.99200' } });
 
-    const startBtn = screen.getByRole('button', { name: /คำนวณและเริ่มทริป/i });
+    const startBtn = screen.getByRole('button', { name: /calculate & start trip/i });
     fireEvent.click(startBtn);
 
     expect(handleStartTrip).toHaveBeenCalledWith(
@@ -60,12 +60,12 @@ describe('TripTestPanel', () => {
   it('initializes with default coordinates and does not render popular presets', () => {
     render(<TripTestPanel {...defaultProps} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
-    const pickupCoordInput = screen.getByLabelText(/พิกัดจุดรับ/i) as HTMLInputElement;
+    const pickupCoordInput = screen.getByLabelText(/pickup coordinates/i) as HTMLInputElement;
     expect(pickupCoordInput.value).toBe('18.7883, 98.9853');
 
-    const dropoffCoordInput = screen.getByLabelText(/พิกัดจุดส่ง/i) as HTMLInputElement;
+    const dropoffCoordInput = screen.getByLabelText(/dropoff coordinates/i) as HTMLInputElement;
     expect(dropoffCoordInput.value).toBe('18.79, 98.99');
 
     expect(screen.queryByText('จุดยอดนิยม:')).toBeNull();
@@ -75,14 +75,14 @@ describe('TripTestPanel', () => {
     const handleStartTrip = vi.fn();
     render(<TripTestPanel {...defaultProps} onStartTrip={handleStartTrip} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
-    const pickupCoordInput = screen.getByLabelText(/พิกัดจุดรับ/i);
+    const pickupCoordInput = screen.getByLabelText(/pickup coordinates/i);
     fireEvent.change(pickupCoordInput, { target: { value: 'invalid-coordinate' } });
 
-    expect(screen.getByText(/กรุณากรอกพิกัดละติจูดและลองจิจูดที่ถูกต้อง/i)).toBeInTheDocument();
+    expect(screen.getByText(/please enter valid latitude and longitude coordinates/i)).toBeInTheDocument();
 
-    const startBtn = screen.getByRole('button', { name: /คำนวณและเริ่มทริป/i });
+    const startBtn = screen.getByRole('button', { name: /calculate & start trip/i });
     expect(startBtn).toBeDisabled();
     fireEvent.click(startBtn);
 
@@ -93,9 +93,9 @@ describe('TripTestPanel', () => {
     const handleStartTrip = vi.fn();
     render(<TripTestPanel {...defaultProps} onStartTrip={handleStartTrip} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
-    const startBtn = screen.getByRole('button', { name: /คำนวณและเริ่มทริป/i });
+    const startBtn = screen.getByRole('button', { name: /calculate & start trip/i });
     fireEvent.click(startBtn);
 
     expect(handleStartTrip).toHaveBeenCalledWith(
@@ -108,18 +108,18 @@ describe('TripTestPanel', () => {
   it('disables start trip button when isCalculating is true', () => {
     render(<TripTestPanel {...defaultProps} isCalculating={true} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
-    const startBtn = screen.getByRole('button', { name: /กำลังคำนวณ/i });
+    const startBtn = screen.getByRole('button', { name: /calculating/i });
     expect(startBtn).toBeDisabled();
   });
 
   it('renders error message when error prop is provided', () => {
-    render(<TripTestPanel {...defaultProps} error="ไม่สามารถคำนวณเส้นทางได้" />);
+    render(<TripTestPanel {...defaultProps} error="Unable to calculate route" />);
 
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
-    expect(screen.getByText('ไม่สามารถคำนวณเส้นทางได้')).toBeInTheDocument();
+    expect(screen.getByText('Unable to calculate route')).toBeInTheDocument();
   });
 
   it('displays trip details and allows clearing when activeTrip is provided', () => {
@@ -135,20 +135,20 @@ describe('TripTestPanel', () => {
 
     render(<TripTestPanel {...defaultProps} activeTrip={mockTrip} onClearTrip={handleClearTrip} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
     // Verifies new card: Total Distance and Remaining Time
-    expect(screen.getByText(/ระยะทางจุดเริ่ม ➔ จุดสิ้นสุด/i)).toBeInTheDocument();
+    expect(screen.getByText(/Start ➔ Dropoff Distance/i)).toBeInTheDocument();
     expect(screen.getAllByText(/2.50/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/เวลาที่เหลือจนถึงจุดส่ง/i)).toBeInTheDocument();
-    expect(screen.getByText(/เหลืออีก 2.50 กม./i)).toBeInTheDocument();
+    expect(screen.getByText(/ETA to Dropoff/i)).toBeInTheDocument();
+    expect(screen.getByText(/2.50 km left/i)).toBeInTheDocument();
 
     // Verifies old card was removed
     expect(screen.queryByText(/ระยะทางใบจอง/i)).toBeNull();
     expect(screen.queryByText(/จุดพิกัดถนน/i)).toBeNull();
     expect(screen.queryByText(/เส้นทางจริงตามถนน/i)).toBeNull();
 
-    const clearBtn = screen.getByRole('button', { name: /ล้างเส้นทาง/i });
+    const clearBtn = screen.getByRole('button', { name: /clear route/i });
     fireEvent.click(clearBtn);
 
     expect(handleClearTrip).toHaveBeenCalledWith('EV-01');
@@ -158,7 +158,7 @@ describe('TripTestPanel', () => {
     const handleSelectVehicle = vi.fn();
     render(<TripTestPanel {...defaultProps} onSelectVehicle={handleSelectVehicle} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
     const select = screen.getByRole('combobox');
     fireEvent.change(select, { target: { value: 'EV-02' } });
@@ -227,19 +227,19 @@ describe('TripTestPanel', () => {
     const handleStartTrip = vi.fn();
     render(<TripTestPanel {...defaultProps} onStartTrip={handleStartTrip} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i }));
+    fireEvent.click(screen.getByRole('button', { name: /route test/i }));
 
-    const pickupCoordInput = screen.getByLabelText(/พิกัดจุดรับ/i) as HTMLInputElement;
+    const pickupCoordInput = screen.getByLabelText(/pickup coordinates/i) as HTMLInputElement;
     fireEvent.change(pickupCoordInput, {
       target: { value: '18.790094565006996, 98.96547138689851' },
     });
 
-    const dropoffCoordInput = screen.getByLabelText(/พิกัดจุดส่ง/i) as HTMLInputElement;
+    const dropoffCoordInput = screen.getByLabelText(/dropoff coordinates/i) as HTMLInputElement;
     fireEvent.change(dropoffCoordInput, {
       target: { value: '18.795000000000000, 98.992000000000000' },
     });
 
-    const startBtn = screen.getByRole('button', { name: /คำนวณและเริ่มทริป/i });
+    const startBtn = screen.getByRole('button', { name: /calculate & start trip/i });
     expect(startBtn).not.toBeDisabled();
     fireEvent.click(startBtn);
 

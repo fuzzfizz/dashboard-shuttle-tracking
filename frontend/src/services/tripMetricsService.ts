@@ -20,21 +20,21 @@ export interface TripProgressMetrics {
  */
 export function formatRemainingTime(seconds: number): string {
   if (seconds <= 0) {
-    return 'ถึงจุดส่งแล้ว';
+    return 'Arrived at dropoff';
   }
   if (seconds < 60) {
-    return '< 1 นาที';
+    return '< 1 min';
   }
   const minutes = Math.ceil(seconds / 60);
   if (minutes < 60) {
-    return `~${minutes} นาที`;
+    return `~${minutes} min`;
   }
   const hours = Math.floor(minutes / 60);
   const remMinutes = minutes % 60;
   if (remMinutes === 0) {
-    return `~${hours} ชม.`;
+    return `~${hours} hr`;
   }
-  return `~${hours} ชม. ${remMinutes} นาที`;
+  return `~${hours} hr ${remMinutes} min`;
 }
 
 /**
@@ -80,10 +80,10 @@ export function calculateTripProgressMetrics(
       traveledDistanceKm: totalDistanceKm,
       progressPercent: 100,
       estimatedRemainingSeconds: 0,
-      formattedEta: 'ถึงจุดส่งแล้ว (กำลังส่งคนลง)',
-      etaTitle: 'สถานะการส่งผู้โดยสาร',
-      remainingDistanceLabel: 'จอดส่งผู้โดยสาร (1 นาที)',
-      targetDestinationName: trip.dropoff.name || 'จุดส่ง',
+      formattedEta: 'Arrived at dropoff (unloading)',
+      etaTitle: 'Dropoff Status',
+      remainingDistanceLabel: 'Dwelling at dropoff (1 min)',
+      targetDestinationName: trip.dropoff.name || 'Dropoff',
     };
   }
 
@@ -102,10 +102,10 @@ export function calculateTripProgressMetrics(
       traveledDistanceKm: totalDistanceKm,
       progressPercent: 100,
       estimatedRemainingSeconds: 0,
-      formattedEta: 'ส่งผู้โดยสารเสร็จสิ้นแล้ว',
-      etaTitle: 'สถานะการเดินทาง',
-      remainingDistanceLabel: `กำลังกลับจุดรับ (เหลือ ${distToPickupKm.toFixed(2)} กม.)`,
-      targetDestinationName: trip.dropoff.name || 'จุดส่ง',
+      formattedEta: 'Dropoff completed',
+      etaTitle: 'Trip Status',
+      remainingDistanceLabel: `Returning to pickup (${distToPickupKm.toFixed(2)} km left)`,
+      targetDestinationName: trip.dropoff.name || 'Dropoff',
     };
   }
 
@@ -120,7 +120,7 @@ export function calculateTripProgressMetrics(
     const speedMps = (returnSpeedKmh * 1000) / 3600;
     const etaToPickupSeconds = distToPickupMeters <= 80 ? 0 : Math.round(distToPickupMeters / speedMps);
 
-    const etaText = distToPickupMeters <= 80 ? 'ถึงจุดรับแล้ว' : formatRemainingTime(etaToPickupSeconds);
+    const etaText = distToPickupMeters <= 80 ? 'Arrived at pickup' : formatRemainingTime(etaToPickupSeconds);
     const returnProgress = Math.min(
       100,
       Math.max(0, Math.round(((totalDistanceMeters - distToPickupMeters) / totalDistanceMeters) * 100))
@@ -135,9 +135,9 @@ export function calculateTripProgressMetrics(
       progressPercent: returnProgress,
       estimatedRemainingSeconds: etaToPickupSeconds,
       formattedEta: etaText,
-      etaTitle: 'เวลาที่เหลือจนถึงจุดรับ',
-      remainingDistanceLabel: `เหลืออีก ${distToPickupKm.toFixed(2)} กม. ถึงจุดรับ`,
-      targetDestinationName: trip.pickup.name || 'จุดรับ',
+      etaTitle: 'ETA to Pickup',
+      remainingDistanceLabel: `${distToPickupKm.toFixed(2)} km to pickup`,
+      targetDestinationName: trip.pickup.name || 'Pickup',
     };
   }
 
@@ -153,9 +153,9 @@ export function calculateTripProgressMetrics(
       progressPercent: 0,
       estimatedRemainingSeconds: nominalSeconds,
       formattedEta: formatRemainingTime(nominalSeconds),
-      etaTitle: 'เวลาที่เหลือจนถึงจุดส่ง',
-      remainingDistanceLabel: `เหลืออีก ${totalDistanceKm.toFixed(2)} กม.`,
-      targetDestinationName: trip.dropoff.name || 'จุดส่ง',
+      etaTitle: 'ETA to Dropoff',
+      remainingDistanceLabel: `${totalDistanceKm.toFixed(2)} km left`,
+      targetDestinationName: trip.dropoff.name || 'Dropoff',
     };
   }
 
@@ -231,8 +231,8 @@ export function calculateTripProgressMetrics(
     progressPercent,
     estimatedRemainingSeconds,
     formattedEta,
-    etaTitle: 'เวลาที่เหลือจนถึงจุดส่ง',
-    remainingDistanceLabel: `เหลืออีก ${remainingDistanceKm.toFixed(2)} กม.`,
-    targetDestinationName: trip.dropoff.name || 'จุดส่ง',
+    etaTitle: 'ETA to Dropoff',
+    remainingDistanceLabel: `${remainingDistanceKm.toFixed(2)} km left`,
+    targetDestinationName: trip.dropoff.name || 'Dropoff',
   };
 }

@@ -60,66 +60,66 @@ describe('historicalDateUtils', () => {
 
     it('returns default fallback when timestamp is 0 or invalid', () => {
       expect(formatLastSeen(0, mockNow)).toEqual({
-        mainText: 'วันนี้ยังไม่มีการเดินทาง',
-        subText: 'ไม่มีประวัติสัญญาณ',
+        mainText: 'No trips today',
+        subText: 'No signal history',
         isToday: false,
       });
       expect(formatLastSeen(NaN, mockNow)).toEqual({
-        mainText: 'วันนี้ยังไม่มีการเดินทาง',
-        subText: 'ไม่มีประวัติสัญญาณ',
+        mainText: 'No trips today',
+        subText: 'No signal history',
         isToday: false,
       });
       expect(formatLastSeen(-5, mockNow)).toEqual({
-        mainText: 'วันนี้ยังไม่มีการเดินทาง',
-        subText: 'ไม่มีประวัติสัญญาณ',
+        mainText: 'No trips today',
+        subText: 'No signal history',
         isToday: false,
       });
       expect(formatLastSeen(null as any, mockNow)).toEqual({
-        mainText: 'วันนี้ยังไม่มีการเดินทาง',
-        subText: 'ไม่มีประวัติสัญญาณ',
+        mainText: 'No trips today',
+        subText: 'No signal history',
         isToday: false,
       });
     });
 
-    it('returns "เมื่อสักครู่" when last seen is within 60 seconds today', () => {
+    it('returns "Just now" when last seen is within 60 seconds today', () => {
       const lastSeen = mockNow - 30 * 1000; // 30s ago
       const res = formatLastSeen(lastSeen, mockNow);
-      expect(res.mainText).toBe('13:59 น.');
-      expect(res.subText).toBe('เมื่อสักครู่');
+      expect(res.mainText).toBe('13:59');
+      expect(res.subText).toBe('Just now');
       expect(res.isToday).toBe(true);
     });
 
     it('returns minutes relative time when last seen was 5 minutes ago today', () => {
       const lastSeen = mockNow - 5 * 60 * 1000;
       const res = formatLastSeen(lastSeen, mockNow);
-      expect(res.mainText).toBe('13:55 น.');
-      expect(res.subText).toBe('เมื่อ 5 นาทีที่แล้ว');
+      expect(res.mainText).toBe('13:55');
+      expect(res.subText).toBe('5m ago');
       expect(res.isToday).toBe(true);
     });
 
     it('returns hours relative time when last seen was 2 hours ago today', () => {
       const lastSeen = mockNow - 2 * 3600 * 1000;
       const res = formatLastSeen(lastSeen, mockNow);
-      expect(res.mainText).toBe('12:00 น.');
-      expect(res.subText).toBe('เมื่อ 2 ชม. ที่แล้ว');
+      expect(res.mainText).toBe('12:00');
+      expect(res.subText).toBe('2h ago');
       expect(res.isToday).toBe(true);
     });
 
-    it('returns "วันนี้ยังไม่มีการเดินทาง" and yesterday time when last seen was yesterday', () => {
+    it('returns "No trips today" and yesterday time when last seen was yesterday', () => {
       // Yesterday 17:30 Bangkok time (2026-11-18T10:30:00Z)
       const lastSeen = new Date('2026-11-18T10:30:00Z').getTime();
       const res = formatLastSeen(lastSeen, mockNow);
-      expect(res.mainText).toBe('วันนี้ยังไม่มีการเดินทาง');
-      expect(res.subText).toBe('พบล่าสุด: เมื่อวาน 17:30 น.');
+      expect(res.mainText).toBe('No trips today');
+      expect(res.subText).toBe('Last seen: Yesterday 17:30');
       expect(res.isToday).toBe(false);
     });
 
-    it('returns "วันนี้ยังไม่มีการเดินทาง" and date string when last seen was 2 days ago', () => {
+    it('returns "No trips today" and date string when last seen was 2 days ago', () => {
       // 2026-11-17T07:20:00Z = 14:20 Bangkok time
       const lastSeen = new Date('2026-11-17T07:20:00Z').getTime();
       const res = formatLastSeen(lastSeen, mockNow);
-      expect(res.mainText).toBe('วันนี้ยังไม่มีการเดินทาง');
-      expect(res.subText).toBe('พบล่าสุด: 17 พ.ย. 14:20 น.');
+      expect(res.mainText).toBe('No trips today');
+      expect(res.subText).toBe('Last seen: 17 Nov 14:20');
       expect(res.isToday).toBe(false);
     });
   });

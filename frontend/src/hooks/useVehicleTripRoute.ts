@@ -150,7 +150,7 @@ export function useVehicleTripRoute(options: UseVehicleTripRouteOptions = {}): U
   const startTrip = useCallback(
     async (vehicleId: string, pickup: TripLocation, dropoff: TripLocation): Promise<VehicleTrip | null> => {
       if (!vehicleId || !pickup || !dropoff) {
-        setError('กรุณาระบุข้อมูลจุดรับและจุดส่งให้ครบถ้วน');
+        setError('Please provide both pickup and dropoff locations');
         return null;
       }
 
@@ -200,7 +200,7 @@ export function useVehicleTripRoute(options: UseVehicleTripRouteOptions = {}): U
 
         return trip;
       } catch (err: any) {
-        const msg = err?.message || 'ไม่สามารถคำนวณเส้นทางได้ กรุณาลองใหม่อีกครั้ง';
+        const msg = err?.message || 'Unable to calculate route. Please try again.';
         setError(msg);
         return null;
       } finally {

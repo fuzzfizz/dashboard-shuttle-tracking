@@ -30,7 +30,7 @@ describe('App Integration', () => {
   it('renders default operational dashboard at / without any public map-test button', () => {
     window.history.pushState({}, '', '/');
     const { queryByText, getByText } = render(<App />);
-    expect(getByText('ระบบติดตามรถรับ-ส่ง')).toBeInTheDocument();
+    expect(getByText('Shuttle Tracking System')).toBeInTheDocument();
     // No public button pointing to map-test on main dashboard
     expect(queryByText(/Map Provider Lab/i)).toBeNull();
   });
@@ -47,7 +47,7 @@ describe('App Integration', () => {
     const { findByText, getByText, queryByText } = render(<App />);
     const backBtn = await findByText(/Back/i, {}, { timeout: 5000 });
     fireEvent.click(backBtn);
-    expect(getByText('ระบบติดตามรถรับ-ส่ง')).toBeInTheDocument();
+    expect(getByText('Shuttle Tracking System')).toBeInTheDocument();
     expect(queryByText(/Map Provider Lab/i)).toBeNull();
   });
 
@@ -63,15 +63,14 @@ describe('App Integration', () => {
     const { findByText, getByText, queryByText } = render(<App />);
     const backBtn = await findByText(/กลับสู่แดชบอร์ด/i, {}, { timeout: 5000 });
     fireEvent.click(backBtn);
-    expect(getByText('ระบบติดตามรถรับ-ส่ง')).toBeInTheDocument();
+    expect(getByText('Shuttle Tracking System')).toBeInTheDocument();
     expect(queryByText(/Route Engine Comparison Lab/i)).toBeNull();
   });
 
   it('renders top brand header, clean full-width map, and daily distance table without Fleet Status clutter', () => {
     const { container } = render(<App />);
-    expect(screen.getByText('ระบบติดตามรถรับ-ส่ง')).toBeInTheDocument();
-    expect(screen.getByText('ติดตามตำแหน่งและระยะทางแบบเรียลไทม์')).toBeInTheDocument();
-    expect(screen.getByText('แผนที่รถรับ-ส่ง')).toBeInTheDocument();
+    expect(screen.getByText('Shuttle Tracking System')).toBeInTheDocument();
+    expect(screen.getByText('Real-time Location & Distance Monitoring')).toBeInTheDocument();
     expect(screen.getByText('Fleet Live Map')).toBeInTheDocument();
     // Confirms Fleet Status panel has been removed from main dashboard
     expect(screen.queryByText('Fleet Status')).toBeNull();
@@ -83,19 +82,20 @@ describe('App Integration', () => {
     const analyticsSection = container.querySelector('#fleet-analytics');
     expect(analyticsSection).toBeInTheDocument();
     expect(analyticsSection).toHaveClass('w-full');
-    expect(screen.getByText('ระยะทางประจำวัน')).toBeInTheDocument();
+    expect(screen.getByText('Daily Distance')).toBeInTheDocument();
   });
 
   it('renders FleetDistanceAnalyticsCard between the live map and daily distance table in Layout Option A', () => {
     render(<App />);
     expect(screen.getByRole('region', { name: /Fleet Mileage Analytics Card/i })).toBeInTheDocument();
-    expect(screen.getByText('สถิติระยะทางวิ่ง')).toBeInTheDocument();
-    expect(screen.getByText('เปรียบเทียบรายคัน')).toBeInTheDocument();
+    expect(screen.getByText('Distance Analytics')).toBeInTheDocument();
+    expect(screen.getByText('Vehicle Comparison')).toBeInTheDocument();
   });
 
   it('does not render an analytics shortcut button in the header', () => {
     render(<App />);
-    expect(screen.queryByRole('button', { name: /analytics/i })).toBeNull();
+    const header = screen.getByRole('banner');
+    expect(within(header).queryByRole('button', { name: /analytics|สถิติ/i })).toBeNull();
   });
 
   it('renders compact map card with expand button and toggles fullscreen on click', () => {
@@ -291,72 +291,55 @@ describe('App Integration', () => {
     expect(screen.getAllByText('shuttle-cm-01').length).toBeGreaterThan(0);
     expect(screen.getByText('35.5')).toBeInTheDocument();
     expect(screen.getByText(/18.25/)).toBeInTheDocument();
-    expect(screen.getByText('กำลังวิ่ง')).toBeInTheDocument();
+    expect(screen.getByText('Moving')).toBeInTheDocument();
 
     // Confirms no broker technical jargon is shown
     expect(screen.queryByText(/Broker:/i)).toBeNull();
     expect(screen.queryByText('Fleet Status')).toBeNull();
   });
 
-  it('renders theme toggle button in header and defaults to light mode', () => {
+  it('enforces light theme and does not render theme toggle button in header', () => {
+    localStorage.setItem('shuttle_theme', 'dark');
     render(<App />);
-    const toggleBtn = screen.getByRole('button', { name: /switch to dark mode/i });
-    expect(toggleBtn).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /switch to dark mode/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /switch to light mode/i })).toBeNull();
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
-  it('switches theme to dark mode when header toggle is clicked', () => {
-    render(<App />);
-    const toggleBtn = screen.getByRole('button', { name: /switch to dark mode/i });
-    fireEvent.click(toggleBtn);
-
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(screen.getByRole('button', { name: /switch to light mode/i })).toBeInTheDocument();
-    expect(localStorage.getItem('shuttle_theme')).toBe('dark');
-
-    // Click again to return to light mode
-    const lightBtn = screen.getByRole('button', { name: /switch to light mode/i });
-    fireEvent.click(lightBtn);
-
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(screen.getByRole('button', { name: /switch to dark mode/i })).toBeInTheDocument();
-    expect(localStorage.getItem('shuttle_theme')).toBe('light');
-  });
-
-  it('renders "วันนี้" and "ประวัติย้อนหลัง" navigation tabs in the header', () => {
+  it('renders "Dashboard" and "History" navigation tabs in the header', () => {
     render(<App />);
     const nav = screen.getByRole('navigation', { name: 'Main Navigation' });
-    expect(within(nav).getByRole('button', { name: 'วันนี้' })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'ประวัติย้อนหลัง' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'History' })).toBeInTheDocument();
   });
 
-  it('switches view to historical replay when "ประวัติย้อนหลัง" is clicked, and back to live view when "วันนี้" is clicked', () => {
+  it('switches view to historical replay when "History" is clicked, and back to live view when "Dashboard" is clicked', () => {
     render(<App />);
 
-    // Initially in live view (today tab)
+    // Initially in live view (Dashboard tab)
     expect(screen.getByText('Fleet Live Map')).toBeInTheDocument();
-    expect(screen.getByText('ระยะทางประจำวัน')).toBeInTheDocument();
+    expect(screen.getByText('Daily Distance')).toBeInTheDocument();
     expect(screen.queryByLabelText(/select date/i)).toBeNull();
 
-    // Click "ประวัติย้อนหลัง" tab
-    const historyTab = screen.getByRole('button', { name: 'ประวัติย้อนหลัง' });
+    // Click "History" tab
+    const historyTab = screen.getByRole('button', { name: 'History' });
     fireEvent.click(historyTab);
 
     // Live view replaced by historical replay view
     expect(screen.queryByText('Fleet Live Map')).toBeNull();
-    expect(screen.queryByText('ระยะทางประจำวัน')).toBeNull();
+    expect(screen.queryByText('Daily Distance')).toBeNull();
     expect(screen.getByLabelText(/select date/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/select vehicle/i)).toBeInTheDocument();
     expect(screen.getByRole('slider')).toBeInTheDocument();
 
-    // Click "วันนี้" tab to return
+    // Click "Dashboard" tab to return
     const mainNav = screen.getByRole('navigation', { name: /main navigation/i });
-    const todayTab = within(mainNav).getByRole('button', { name: 'วันนี้' });
-    fireEvent.click(todayTab);
+    const dashboardTab = within(mainNav).getByRole('button', { name: 'Dashboard' });
+    fireEvent.click(dashboardTab);
 
     // Live view elements restored
     expect(screen.getByText('Fleet Live Map')).toBeInTheDocument();
-    expect(screen.getByText('ระยะทางประจำวัน')).toBeInTheDocument();
+    expect(screen.getByText('Daily Distance')).toBeInTheDocument();
     expect(screen.queryByLabelText(/select date/i)).toBeNull();
   });
 
@@ -386,7 +369,7 @@ describe('App Integration', () => {
 
     const { rerender } = render(<App />);
 
-    expect(screen.getByRole('button', { name: /ทดสอบเส้นทาง/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /route test/i })).toBeInTheDocument();
     expect(calculateTripRouteSpy).not.toHaveBeenCalled();
 
     // Simulate telemetry tick updates
@@ -435,7 +418,7 @@ describe('App Integration', () => {
     const overviewBtn = screen.getByTestId('inline-overview-button');
     expect(overviewBtn).toBeInTheDocument();
     expect(overviewBtn).toHaveTextContent('EV-01');
-    expect(overviewBtn).toHaveTextContent('ดูรถทั้งหมด');
+    expect(overviewBtn).toHaveTextContent('All Vehicles');
 
     fireEvent.click(overviewBtn);
     expect(setSelectedVehicleIdMock).toHaveBeenCalledWith(null);

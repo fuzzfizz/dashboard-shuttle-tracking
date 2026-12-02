@@ -181,7 +181,7 @@ describe('DailyDistanceTable', () => {
     expect(screen.getAllByText('shuttle-cm-02').length).toBeGreaterThan(0);
 
     // Filter by search query: "cm-02"
-    const searchInput = screen.getByPlaceholderText(/ค้นหาหมายเลขรถ/i);
+    const searchInput = screen.getByPlaceholderText(/search vehicle/i);
     fireEvent.change(searchInput, { target: { value: 'cm-02' } });
 
     expect(screen.queryByTestId('vehicle-row-EV-01')).toBeNull();
@@ -192,24 +192,24 @@ describe('DailyDistanceTable', () => {
     fireEvent.click(clearBtn);
     expect(screen.getByTestId('vehicle-row-EV-01')).toBeInTheDocument();
 
-    // Filter by status dropdown: Live (only EV-01 should be visible)
+    // Filter by status dropdown: Online (only EV-01 should be visible)
     const statusMenuBtn = screen.getByRole('button', { name: /filter by status/i });
     fireEvent.click(statusMenuBtn);
 
-    const liveOption = screen.getByRole('button', { name: /ออนไลน์|live/i });
+    const liveOption = screen.getByRole('button', { name: /online/i });
     fireEvent.click(liveOption);
     expect(screen.getByTestId('vehicle-row-EV-01')).toBeInTheDocument();
     expect(screen.queryByTestId('vehicle-row-shuttle-cm-02')).toBeNull();
 
     // Re-open status dropdown and select: Signal Lost (only shuttle-cm-02 should be visible)
     fireEvent.click(statusMenuBtn);
-    const offlineOption = screen.getByRole('button', { name: /ขาดสัญญาณ|signal lost/i });
+    const offlineOption = screen.getByRole('button', { name: /signal lost/i });
     fireEvent.click(offlineOption);
     expect(screen.queryByTestId('vehicle-row-EV-01')).toBeNull();
     expect(screen.getByTestId('vehicle-row-shuttle-cm-02')).toBeInTheDocument();
   });
 
-  it('displays Live and Signal Lost statuses accurately based on lastSeen', () => {
+  it('displays Online and Signal Lost statuses accurately based on lastSeen', () => {
     const now = 100000;
     const metrics: DailyMetricsMap = {
       'EV-01': {
@@ -246,8 +246,8 @@ describe('DailyDistanceTable', () => {
       />
     );
 
-    expect(screen.getAllByText(/ออนไลน์|Live/)[0]).toBeInTheDocument();
-    expect(screen.getAllByText(/ขาดสัญญาณ|Signal Lost/)[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/Online/)[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/Signal Lost/)[0]).toBeInTheDocument();
   });
 
   it('renders vehicle count in header and does not render redundant total distance or max speed cards', () => {
@@ -293,7 +293,7 @@ describe('DailyDistanceTable', () => {
     // Table rows still display each vehicle's distance and last seen header
     expect(screen.getAllByText('12.50 km').length).toBeGreaterThan(0);
     expect(screen.getAllByText('25.50 km').length).toBeGreaterThan(0);
-    expect(screen.getByRole('columnheader', { name: /อัปเดตล่าสุด/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /last seen/i })).toBeInTheDocument();
   });
 
   it('handles mobile card clicks only via action button with accessible min-h-[44px] targets', () => {
@@ -358,7 +358,7 @@ describe('DailyDistanceTable', () => {
 
     const mobileCard = screen.getByTestId('mobile-vehicle-card-EV-01');
     expect(mobileCard).toHaveTextContent('15.50 km');
-    expect(mobileCard).toHaveTextContent(/อัปเดตล่าสุด/);
+    expect(mobileCard).toHaveTextContent(/Last Seen/);
     expect(mobileCard).not.toHaveTextContent('48.0 km/h');
   });
 
@@ -390,25 +390,29 @@ describe('DailyDistanceTable', () => {
     expect(badges.length).toBeGreaterThanOrEqual(2);
     badges.forEach((badge) => {
       expect(badge).toHaveTextContent('EV-01');
-      expect(badge).toHaveAttribute('title', 'ป้ายทะเบียน: EV-01');
+      expect(badge).toHaveAttribute('title', 'License Plate: EV-01');
       expect(badge.className).toContain('border-[#4a7c0b]');
     });
   });
 
   describe('LicensePlateBadge', () => {
-    it('renders normal unselected plate badge', () => {
+    it('renders normal unselected plate holder frame with top clip bar and bottom bezel', () => {
       render(<LicensePlateBadge plateNumber="1กก-9999" isSelected={false} />);
       const badge = screen.getByTestId('license-plate-badge');
       expect(badge).toHaveTextContent('1กก-9999');
-      expect(badge.className).toContain('border-slate-800');
+      expect(badge.className).toContain('border-slate-900');
+      expect(screen.getByTestId('license-plate-top-tab').className).toContain('bg-slate-900');
+      expect(screen.getByTestId('license-plate-bottom-bar').className).toContain('bg-slate-900');
     });
 
-    it('renders selected plate badge with brand olive green border and ring', () => {
+    it('renders selected plate holder frame with brand olive green border, bars, and ring', () => {
       render(<LicensePlateBadge plateNumber="EV-CMU-01" isSelected={true} />);
       const badge = screen.getByTestId('license-plate-badge');
       expect(badge).toHaveTextContent('EV-CMU-01');
       expect(badge.className).toContain('border-[#4a7c0b]');
       expect(badge.className).toContain('ring-[#5c990e]/35');
+      expect(screen.getByTestId('license-plate-top-tab').className).toContain('bg-[#4a7c0b]');
+      expect(screen.getByTestId('license-plate-bottom-bar').className).toContain('bg-[#4a7c0b]');
     });
   });
 
@@ -448,7 +452,7 @@ describe('DailyDistanceTable', () => {
   });
 
   describe('Last Seen & Cross-Day Display (Task 2)', () => {
-    it('renders "อัปเดตล่าสุด" in table header instead of "เวลาวิ่งสะสม"', () => {
+    it('renders "Last Seen" in table header instead of active time', () => {
       render(
         <DailyDistanceTable
           dailyMetrics={{}}
@@ -459,11 +463,11 @@ describe('DailyDistanceTable', () => {
         />
       );
 
-      expect(screen.getByRole('columnheader', { name: /อัปเดตล่าสุด/i })).toBeInTheDocument();
-      expect(screen.queryByRole('columnheader', { name: /เวลาวิ่งสะสม/i })).toBeNull();
+      expect(screen.getByRole('columnheader', { name: /last seen/i })).toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: /active time/i })).toBeNull();
     });
 
-    it('renders today time and "เมื่อสักครู่" for vehicles updated recently today', () => {
+    it('renders today time and "Just now" for vehicles updated recently today', () => {
       const now = new Date('2026-11-19T07:00:00Z').getTime(); // 14:00 Bangkok
       render(
         <DailyDistanceTable
@@ -476,11 +480,11 @@ describe('DailyDistanceTable', () => {
         />
       );
 
-      expect(screen.getAllByText(/13:59 น\.|14:00 น\./i).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/เมื่อสักครู่/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/13:59|14:00/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Just now/i).length).toBeGreaterThan(0);
     });
 
-    it('renders "วันนี้ยังไม่มีการเดินทาง" and contextual last seen when vehicle last reported yesterday', () => {
+    it('renders "No trips today" and contextual last seen when vehicle last reported yesterday', () => {
       const now = new Date('2026-11-19T07:00:00Z').getTime();
       const yesterday = new Date('2026-11-18T10:30:00Z').getTime(); // 17:30 Bangkok yesterday
       render(
@@ -494,8 +498,8 @@ describe('DailyDistanceTable', () => {
         />
       );
 
-      expect(screen.getAllByText(/วันนี้ยังไม่มีการเดินทาง/i).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/พบล่าสุด: เมื่อวาน 17:30 น\./i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/No trips today/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Last seen: Yesterday 17:30/i).length).toBeGreaterThan(0);
     });
 
     it('displays database license plate label and supports searching by license plate', () => {
@@ -538,7 +542,7 @@ describe('DailyDistanceTable', () => {
       expect(screen.getAllByText('shuttle-02').length).toBeGreaterThan(0);
 
       // Searching by license plate filters down to shuttle-01
-      const searchInput = screen.getByPlaceholderText(/ค้นหาหมายเลขรถ/i);
+      const searchInput = screen.getByPlaceholderText(/search vehicle/i);
       fireEvent.change(searchInput, { target: { value: '1234 ชม' } });
       expect(screen.getByTestId('vehicle-row-shuttle-01')).toBeInTheDocument();
       expect(screen.queryByTestId('vehicle-row-shuttle-02')).toBeNull();

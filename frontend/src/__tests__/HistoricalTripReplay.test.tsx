@@ -39,7 +39,7 @@ describe('HistoricalTripReplay', () => {
   it('renders toolbar, map, and player bar', () => {
     render(<HistoricalTripReplay initialVehicleId="shuttle-01" />);
 
-    expect(screen.getAllByText(/ระยะทาง:/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Distance:/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByTestId('replay-map')).toBeInTheDocument();
     expect(screen.getByRole('slider')).toBeInTheDocument();
   });
@@ -133,7 +133,7 @@ describe('HistoricalTripReplay', () => {
   it('triggers refetch when refresh button is clicked', () => {
     render(<HistoricalTripReplay initialVehicleId="shuttle-01" />);
 
-    const refreshBtn = screen.getByRole('button', { name: /รีเฟรชข้อมูล/i });
+    const refreshBtn = screen.getByRole('button', { name: /refresh data/i });
     fireEvent.click(refreshBtn);
 
     expect(mockRefetch).toHaveBeenCalled();
@@ -161,7 +161,7 @@ describe('HistoricalTripReplay', () => {
     render(<HistoricalTripReplay initialVehicleId="shuttle-01" />);
 
     // Distance covered should be non-zero and displayed
-    expect(screen.getByText(/\/ 15.0 กม./i)).toBeInTheDocument();
+    expect(screen.getByText(/\/ 15.0 km/i)).toBeInTheDocument();
   });
 
   it('renders compact mode with "ขยายเต็มจอ" button', () => {

@@ -17,10 +17,10 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
   if (points.length === 0) {
     const emptyText =
       timeframe === 'month'
-        ? 'ไม่มีข้อมูลประวัติ 30 วันย้อนหลัง'
+        ? 'No 30-day history data available'
         : timeframe === 'year'
-        ? 'ไม่มีข้อมูลประวัติ 12 เดือนย้อนหลัง'
-        : 'ไม่มีข้อมูลประวัติ 7 วันย้อนหลัง';
+        ? 'No 12-month history data available'
+        : 'No 7-day history data available';
 
     return (
       <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs font-sans">
@@ -60,16 +60,16 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
 
   const isVehicleSpecific = Boolean(selectedVehicleId && selectedVehicleId !== 'all');
   const targetPrefix = isVehicleSpecific
-    ? `ปริมาณระยะทางสะสมของ ${vehicleLabel || selectedVehicleId}`
-    : 'ปริมาณระยะทางสะสมของกองรถ';
+    ? `Total Distance for ${vehicleLabel || selectedVehicleId}`
+    : 'Total Fleet Distance';
 
-  let unitSuffix = '(กม./วัน)';
+  let unitSuffix = '(km/day)';
   if (timeframe === 'week') {
-    unitSuffix = '(กม./วัน ย้อนหลัง 7 วัน)';
+    unitSuffix = '(km/day, last 7 days)';
   } else if (timeframe === 'month') {
-    unitSuffix = '(กม./วัน ย้อนหลัง 30 วัน)';
+    unitSuffix = '(km/day, last 30 days)';
   } else if (timeframe === 'year') {
-    unitSuffix = '(กม./เดือน ย้อนหลัง 12 เดือน)';
+    unitSuffix = '(km/month, last 12 months)';
   }
 
   const headerLabel = `${targetPrefix} ${unitSuffix}`;
@@ -133,7 +133,7 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
       <div className="flex items-center justify-between text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 px-1 mb-2 font-sans">
         <span>{headerLabel}</span>
         <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-          สูงสุด: {maxVal.toFixed(1)} km
+          Max: {maxVal.toFixed(1)} km
         </span>
       </div>
 
@@ -291,7 +291,7 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
               <span>📅</span>
               <span>
                 {timeframe === 'year'
-                  ? `เดือน ${activeCoord.p.dayLabel}`
+                  ? `Month: ${activeCoord.p.dayLabel}`
                   : activeCoord.p.dayLabel}
               </span>
             </div>
@@ -301,7 +301,7 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
             </div>
             {activeCoord.p.isToday && (
               <span className="mt-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
-                {timeframe === 'year' ? 'เดือนนี้' : 'วันนี้'}
+                {timeframe === 'year' ? 'This Month' : 'Today'}
               </span>
             )}
           </div>
