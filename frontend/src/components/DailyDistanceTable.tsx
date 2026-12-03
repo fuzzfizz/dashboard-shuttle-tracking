@@ -4,7 +4,7 @@ import { DailyMetricsMap } from '../types/metrics';
 import { FleetMap } from '../types/telemetry';
 import { VehicleLabelMap } from '../types/vehicle';
 import { getVehicleDisplayName } from '../services/vehicleRegistryService';
-import { OFFLINE_THRESHOLD_MS, resolveVehicleMovementDisplay } from '../services/fleetStatus';
+import { OFFLINE_THRESHOLD_MS, resolveVehicleMovementDisplay, VehicleMovementDisplay } from '../services/fleetStatus';
 import { formatLastSeen } from '../services/historicalDateUtils';
 
 export type SortMode = 'distance-desc' | 'id-asc';
@@ -13,6 +13,61 @@ export type StatusFilter = 'all' | 'online' | 'offline';
 export const formatDistanceKm = (distanceKm: number): string => {
   return `${distanceKm.toFixed(2)} km`;
 };
+
+const TONE_PILL_STYLES = {
+  emerald: {
+    pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60',
+    dot: 'bg-emerald-500',
+    ping: 'bg-emerald-400',
+  },
+  amber: {
+    pill: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60',
+    dot: 'bg-amber-500',
+    ping: '',
+  },
+  slate: {
+    pill: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700',
+    dot: 'bg-slate-400',
+    ping: '',
+  },
+  rose: {
+    pill: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/60',
+    dot: 'bg-rose-500',
+    ping: '',
+  },
+} as const;
+
+function renderStatusBadge(
+  isOnline: boolean,
+  movementDisplay: VehicleMovementDisplay,
+  align: 'start' | 'end' = 'start'
+) {
+  const style = TONE_PILL_STYLES[movementDisplay.tone];
+  return (
+    <div className={`flex flex-col ${align === 'end' ? 'items-end' : 'items-start'} gap-0.5`}>
+      <span
+        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${style.pill}`}
+      >
+        <span className="relative flex h-2 w-2 shrink-0">
+          {isOnline && style.ping && (
+            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${style.ping}`} />
+          )}
+          <span className={`relative inline-flex rounded-full h-2 w-2 ${style.dot}`} />
+        </span>
+        <span>{movementDisplay.label}</span>
+      </span>
+      {isOnline && (
+        <span
+          className={`text-[11px] text-slate-400 dark:text-slate-500 whitespace-nowrap ${
+            align === 'end' ? 'pr-1' : 'pl-1'
+          }`}
+        >
+          Online
+        </span>
+      )}
+    </div>
+  );
+}
 
 export interface DailyDistanceTableProps {
   dailyMetrics: DailyMetricsMap;
@@ -377,41 +432,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
 
                       {/* Status Column */}
                       <td className="py-2.5 px-3 lg:py-3.5 lg:px-4">
-                        <div className="flex flex-col items-start gap-1">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${
-                              row.isOnline
-                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60'
-                                : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60'
-                            }`}
-                          >
-                            <span className="relative flex h-2 w-2 shrink-0">
-                              {row.isOnline && (
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                              )}
-                              <span
-                                className={`relative inline-flex rounded-full h-2 w-2 ${
-                                  row.isOnline ? 'bg-emerald-500' : 'bg-rose-500'
-                                }`}
-                              />
-                            </span>
-                            <span>{row.isOnline ? 'Online' : 'Signal Lost'}</span>
-                          </span>
-
-                          {row.isOnline && (
-                            <span
-                              className={`text-xs font-medium whitespace-nowrap pl-0.5 ${
-                                row.movementDisplay.tone === 'emerald'
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : row.movementDisplay.tone === 'amber'
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-slate-500 dark:text-slate-400'
-                              }`}
-                            >
-                              {row.movementDisplay.label}
-                            </span>
-                          )}
-                        </div>
+                        {renderStatusBadge(row.isOnline, row.movementDisplay, 'start')}
                       </td>
 
                       {/* Today's Distance Column */}
@@ -474,40 +495,7 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                     </div>
 
                     {/* Status Pill Badge */}
-                    <div className="flex flex-col items-end gap-1">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${
-                          row.isOnline
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60'
-                            : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'
-                        }`}
-                      >
-                        <span className="relative flex h-2 w-2 shrink-0">
-                          {row.isOnline && (
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                          )}
-                          <span
-                            className={`relative inline-flex rounded-full h-2 w-2 ${
-                              row.isOnline ? 'bg-emerald-500' : 'bg-rose-500'
-                            }`}
-                          />
-                        </span>
-                        <span>{row.isOnline ? 'Online' : 'Signal Lost'}</span>
-                      </span>
-                      {row.isOnline && (
-                        <span
-                          className={`text-[11px] font-medium whitespace-nowrap ${
-                            row.movementDisplay.tone === 'emerald'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : row.movementDisplay.tone === 'amber'
-                              ? 'text-amber-600 dark:text-amber-400'
-                              : 'text-slate-500 dark:text-slate-400'
-                          }`}
-                        >
-                          {row.movementDisplay.label}
-                        </span>
-                      )}
-                    </div>
+                    {renderStatusBadge(row.isOnline, row.movementDisplay, 'end')}
                   </div>
 
                   {/* 2-Metric Grid (Distance & Last Seen) with high-contrast typography */}
