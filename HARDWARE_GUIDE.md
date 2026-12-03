@@ -24,7 +24,7 @@
 
 - **Topic Name:**
   ```text
-  shuttle/shuttle-01
+  VehicleTracking/Vehicle/shuttle-01
   ```
 - **QoS:** `0` (หรือ `1`)
 - **Retain:** `false`
@@ -97,7 +97,7 @@ const char* mqtt_server = "65f2ec1d516f46368f91e15a90eb91a1.s1.eu.hivemq.cloud";
 const int mqtt_port = 8883; // MQTTS เข้ารหัส SSL/TLS
 const char* mqtt_user = "cmu_phamacy_shuttle";
 const char* mqtt_pass = "cmu_phamacy_shuttle";
-const char* mqtt_topic = "shuttle/shuttle-01";
+const char* mqtt_topic = "VehicleTracking/Vehicle/shuttle-01";
 const char* vehicle_id = "shuttle-01";
 
 // 3. กำหนดขา Serial สำหรับเชื่อมต่อกับ GPS (GPIO 16 = RX2, GPIO 17 = TX2)

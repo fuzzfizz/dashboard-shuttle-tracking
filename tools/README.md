@@ -5,7 +5,7 @@ This directory contains standalone tools for fleet simulation, testing, and back
 ---
 
 ### 1. Background MQTT Ingestion Worker (`worker.js`)
-The ingestion worker connects to the MQTT broker, consumes real-time telemetry packets from all shuttles (`shuttle/fleet/v1/+/telemetry`), calculates incremental Haversine distance with GPS jitter & teleport glitch rejection, and batches daily mileage and speed metrics directly into Supabase (`daily_vehicle_metrics`).
+The ingestion worker connects to the MQTT broker, consumes real-time telemetry packets from all shuttles (`VehicleTracking/Vehicle/+`), calculates incremental Haversine distance with GPS jitter & teleport glitch rejection, and batches daily mileage and speed metrics directly into Supabase (`daily_vehicle_metrics`).
 
 #### Environment Setup
 Create a `.env` file in the `tools` directory (or export environment variables):
@@ -16,7 +16,7 @@ SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key-here
 
 # MQTT Broker Configuration (Optional, defaults to public broker)
 MQTT_BROKER=mqtt://broker.emqx.io:1883
-MQTT_TOPIC=shuttle/fleet/v1/+/telemetry
+MQTT_TOPIC=VehicleTracking/Vehicle/+
 ```
 
 #### Database Setup (Migrations)
@@ -61,7 +61,7 @@ VEHICLE_ID=shuttle-vip-01 MQTT_BROKER=mqtt://my-broker.domain:1883 npm run simul
 - **Protocol:** MQTT (TCP)
 - **Host:** `<BROKER_HOST>` (Default testing: `broker.emqx.io`)
 - **Port:** `1883` (Standard MQTT) or `8883` (MQTT with TLS)
-- **Topic:** `shuttle/fleet/v1/<VEHICLE_ID>/telemetry`
+- **Topic:** `VehicleTracking/Vehicle/<VEHICLE_ID>`
 - **Format:** JSON matching:
 ```json
 {

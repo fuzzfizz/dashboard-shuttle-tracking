@@ -17,7 +17,7 @@ const DEFAULT_BROKER =
   (typeof window !== 'undefined' && (!isLocalhost || window.location.protocol === 'https:')
     ? '/api/telemetry/stream'
     : 'ws://localhost:8083/mqtt');
-const DEFAULT_TOPIC = import.meta.env.VITE_MQTT_TOPIC || 'shuttle/+';
+const DEFAULT_TOPIC = import.meta.env.VITE_MQTT_TOPIC || 'VehicleTracking/Vehicle/+';
 const DEFAULT_USERNAME = import.meta.env.VITE_MQTT_USERNAME;
 const DEFAULT_PASSWORD = import.meta.env.VITE_MQTT_PASSWORD;
 const DEFAULT_STREAM_URL = import.meta.env.VITE_TELEMETRY_STREAM_URL || '/api/telemetry/stream';

@@ -51,7 +51,7 @@ describe('useShuttleTelemetry', () => {
 
     act(() => {
       messageHandler(
-        'shuttle/shuttle-01',
+        'VehicleTracking/Vehicle/shuttle-01',
         Buffer.from(
           JSON.stringify({
             vehicle_id: 'shuttle-01',
@@ -66,7 +66,7 @@ describe('useShuttleTelemetry', () => {
 
     act(() => {
       messageHandler(
-        'shuttle/shuttle-02',
+        'VehicleTracking/Vehicle/shuttle-02',
         Buffer.from(
           JSON.stringify({
             vehicle_id: 'shuttle-02',
@@ -108,7 +108,7 @@ describe('useShuttleTelemetry', () => {
 
     act(() => {
       messageHandler(
-        'shuttle/shuttle-01',
+        'VehicleTracking/Vehicle/shuttle-01',
         Buffer.from(
           JSON.stringify({
             vehicle_id: 'shuttle-01',
@@ -126,7 +126,7 @@ describe('useShuttleTelemetry', () => {
 
     act(() => {
       messageHandler(
-        'shuttle/shuttle-02',
+        'VehicleTracking/Vehicle/shuttle-02',
         Buffer.from(
           JSON.stringify({
             vehicle_id: 'shuttle-02',
@@ -187,24 +187,24 @@ describe('useShuttleTelemetry', () => {
     expect(result.current.lastSeenMap['cached-shuttle']).toBe(1000);
   });
 
-  it('subscribes strictly to faculty topic shuttle/+ by default', () => {
+  it('subscribes to VehicleTracking/Vehicle/+ by default', () => {
     renderHook(() => useShuttleTelemetry());
     const connectHandler = mockMqttClient.on.mock.calls.find((call) => call[0] === 'connect')?.[1];
     expect(connectHandler).toBeDefined();
     connectHandler();
 
     expect(mockMqttClient.subscribe).toHaveBeenCalledWith(
-      'shuttle/+',
+      'VehicleTracking/Vehicle/+',
       expect.any(Function)
     );
   });
 
-  it('ingests vehicles from concise topic shuttle/<id>', () => {
+  it('ingests vehicles from topic VehicleTracking/Vehicle/<id>', () => {
     const { result } = renderHook(() => useShuttleTelemetry());
 
     act(() => {
       messageHandler(
-        'shuttle/shuttle-01',
+        'VehicleTracking/Vehicle/shuttle-01',
         Buffer.from(
           JSON.stringify({
             vehicle_id: 'shuttle-01',

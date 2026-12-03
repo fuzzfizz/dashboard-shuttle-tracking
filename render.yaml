@@ -16,7 +16,7 @@ services:
       - key: MQTT_PASSWORD
         sync: false
       - key: VITE_MQTT_TOPIC
-        value: shuttle/+
+        value: VehicleTracking/Vehicle/+
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY

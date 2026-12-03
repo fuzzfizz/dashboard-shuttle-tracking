@@ -30,7 +30,7 @@ Deploy directly using Render Blueprint (`render.yaml`) or as a Node Web Service.
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Service Role Secret Key (for Worker writes) | Supabase Console > Project Settings > API |
 | `VITE_SUPABASE_ANON_KEY` | Supabase Anon Public Key (for Frontend reads) | Supabase Console > Project Settings > API |
 
-*Note: `MQTT_BROKER` defaults to `mqtt://broker.emqx.io:1883` and `MQTT_TOPIC` defaults to `shuttle/fleet/v1/+/telemetry`.*
+*Note: `MQTT_BROKER` defaults to `mqtt://broker.emqx.io:1883` and `MQTT_TOPIC` defaults to `VehicleTracking/Vehicle/+`.*
 
 ### 2. Test with the Simulator (Optional)
 If your hardware is not yet powered on, run the test telemetry publisher:
@@ -49,7 +49,7 @@ Copy `frontend/.env.example` to `frontend/.env` (or set in Vercel Environment Va
 | Variable | Description | Default (Testing) |
 | :--- | :--- | :--- |
 | `VITE_MQTT_BROKER_URL` | WebSocket URL to MQTT broker | `wss://broker.emqx.io:8084/mqtt` |
-| `VITE_MQTT_TOPIC` | Subscription topic pattern | `shuttle/fleet/v1/+/telemetry` |
+| `VITE_MQTT_TOPIC` | Subscription topic pattern | `VehicleTracking/Vehicle/+` |
 | `VITE_MQTT_USERNAME` | *(Optional)* Broker username | - |
 | `VITE_MQTT_PASSWORD` | *(Optional)* Broker password | - |
 
@@ -60,7 +60,7 @@ Copy `frontend/.env.example` to `frontend/.env` (or set in Vercel Environment Va
 Configure your device firmware to publish telemetry to:
 - **Broker Host:** `<YOUR_BROKER_HOST>` *(e.g. `broker.emqx.io` for development)*
 - **Port:** `1883` (TCP) or `8883` (TCP with TLS)
-- **Topic:** `shuttle/fleet/v1/<VEHICLE_ID>/telemetry`
+- **Topic:** `VehicleTracking/Vehicle/<VEHICLE_ID>`
 - **Payload Format (JSON):**
 ```json
 {

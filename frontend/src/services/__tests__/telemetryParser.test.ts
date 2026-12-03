@@ -31,6 +31,12 @@ describe('parseTelemetryPayload', () => {
       timestamp: 1729412400000,
     });
 
+    const parsedFromVehicleTrackingTopic = parseTelemetryPayload(
+      rawWithoutId,
+      'VehicleTracking/Vehicle/CAR001'
+    );
+    expect(parsedFromVehicleTrackingTopic?.vehicle_id).toBe('CAR001');
+
     const parsedFromNewTopic = parseTelemetryPayload(rawWithoutId, 'shuttle/shuttle-cmu-01');
     expect(parsedFromNewTopic?.vehicle_id).toBe('shuttle-cmu-01');
 

@@ -8,7 +8,9 @@ export function parseTelemetryPayload(raw: string, topic?: string): TelemetryPay
     let topicVehicleId: string | undefined;
     if (topic) {
       const parts = topic.split('/');
-      if (parts[0] === 'shuttle' && parts.length === 2) {
+      if (parts.length === 3 && parts[0] === 'VehicleTracking' && parts[1] === 'Vehicle') {
+        topicVehicleId = parts[2].trim() || undefined;
+      } else if (parts[0] === 'shuttle' && parts.length === 2) {
         topicVehicleId = parts[1];
       } else if (parts.length >= 4 && parts[parts.length - 1] === 'telemetry') {
         topicVehicleId = parts[parts.length - 2];

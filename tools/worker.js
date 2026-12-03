@@ -31,7 +31,7 @@ export function haversineDistance(lat1, lng1, lat2, lng2) {
 
 export function startWorker(options = {}) {
   const primaryBroker = options.broker || process.env.MQTT_BROKER || process.env.VITE_MQTT_BROKER_URL || 'mqtt://iot.pharmacy.cmu.ac.th:1883';
-  const TOPIC = options.topic || process.env.VITE_MQTT_TOPIC || process.env.MQTT_TOPIC || 'shuttle/+';
+  const TOPIC = options.topic || process.env.VITE_MQTT_TOPIC || process.env.MQTT_TOPIC || 'VehicleTracking/Vehicle/+';
   const USERNAME = options.username || process.env.VITE_MQTT_USERNAME || process.env.MQTT_USERNAME || 'pharmacy';
   const PASSWORD = options.password || process.env.VITE_MQTT_PASSWORD || process.env.MQTT_PASSWORD || 'pharmacy';
   const SUPABASE_URL = options.supabaseUrl || process.env.SUPABASE_URL;
@@ -296,7 +296,9 @@ export function startWorker(options = {}) {
       let vehicle_id = data.vehicle_id;
       if (!vehicle_id && topicReceived) {
         const parts = topicReceived.split('/');
-        if (parts[0] === 'shuttle' && parts.length === 2) {
+        if (parts.length === 3 && parts[0] === 'VehicleTracking' && parts[1] === 'Vehicle') {
+          vehicle_id = parts[2].trim() || undefined;
+        } else if (parts[0] === 'shuttle' && parts.length === 2) {
           vehicle_id = parts[1];
         } else if (parts.length >= 4 && parts[parts.length - 1] === 'telemetry') {
           vehicle_id = parts[parts.length - 2];

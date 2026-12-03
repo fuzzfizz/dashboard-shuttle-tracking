@@ -50,7 +50,7 @@ function parseArgs() {
     dropoffDwellSec: 60.0, // Dwell 1 minute (60s) at dropoff for passenger drop-off
     pickupDwellSec: 15.0,
     broker: process.env.MQTT_BROKER || process.env.VITE_MQTT_BROKER_URL || 'mqtt://localhost:1883',
-    topicBase: process.env.VITE_MQTT_TOPIC_BASE || process.env.MQTT_TOPIC_BASE || 'shuttle',
+    topicBase: process.env.VITE_MQTT_TOPIC_BASE || process.env.MQTT_TOPIC_BASE || 'VehicleTracking/Vehicle',
     username: process.env.VITE_MQTT_USERNAME || process.env.MQTT_USERNAME,
     password: process.env.VITE_MQTT_PASSWORD || process.env.MQTT_PASSWORD,
     loop: true,
@@ -167,7 +167,10 @@ async function runSimulation() {
   console.log(`- Base Speed:   ${config.speedKmh} km/h (x${config.speedMult} multiplier)`);
   console.log(`- Interval:     ${config.intervalSec} seconds`);
   console.log(`- MQTT Broker:  ${config.broker}`);
-  console.log(`- Telemetry:    ${config.topicBase}/${config.vehicleId}/telemetry`);
+  const previewTopic = config.topicBase.includes('v1')
+    ? `${config.topicBase}/${config.vehicleId}/telemetry`
+    : `${config.topicBase}/${config.vehicleId}`;
+  console.log(`- Telemetry:    ${previewTopic}`);
   console.log('='.repeat(75));
 
   // 1. Fetch Primary Route
