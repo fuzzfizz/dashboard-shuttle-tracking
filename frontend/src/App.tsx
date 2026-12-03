@@ -7,7 +7,6 @@ import { ShuttleMap, DEFAULT_CENTER } from './components/ShuttleMap';
 import { TelemetryHUD } from './components/TelemetryHUD';
 import { DailyDistanceTable } from './components/DailyDistanceTable';
 import { FleetDistanceAnalyticsCard } from './components/FleetDistanceAnalyticsCard';
-import { HistoricalTripReplay } from './components/HistoricalTripReplay';
 import { Bus, Maximize2, Minimize2 } from 'lucide-react';
 import { calculateFleetStats, computeVehicleStatus } from './services/fleetStatus';
 import { fetchHistoricalVehicles } from './services/historicalTelemetryService';
@@ -53,7 +52,6 @@ function OperationalDashboard() {
   }, [vehicles, recordVehicleBreadcrumb]);
 
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'history'>('overview');
   const [dbVehicles, setDbVehicles] = useState<Array<{ id: string; name: string }>>([]);
 
   useEffect(() => {
@@ -149,32 +147,6 @@ function OperationalDashboard() {
             </div>
           </div>
 
-          {/* Navigation Tabs */}
-          <nav className="flex items-center p-0.5 sm:p-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl shrink-0" aria-label="Main Navigation">
-            <button
-              type="button"
-              onClick={() => setActiveTab('overview')}
-              className={`min-h-[32px] sm:min-h-[38px] lg:min-h-[42px] px-2.5 sm:px-3.5 lg:px-5 py-1 sm:py-1.5 text-[11px] sm:text-xs lg:text-sm font-semibold rounded-lg transition-all whitespace-nowrap ${
-                activeTab === 'overview'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              Dashboard
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('history')}
-              className={`min-h-[32px] sm:min-h-[38px] lg:min-h-[42px] px-2.5 sm:px-3.5 lg:px-5 py-1 sm:py-1.5 text-[11px] sm:text-xs lg:text-sm font-semibold rounded-lg transition-all whitespace-nowrap ${
-                activeTab === 'history'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              History
-            </button>
-          </nav>
-
           <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             {/* Connection status badge */}
             <div
@@ -189,8 +161,7 @@ function OperationalDashboard() {
       )}
 
       {/* Content View */}
-      {activeTab === 'overview' ? (
-        <main className="flex-1 px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6 w-full">
+      <main className="flex-1 px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6 w-full">
           {/* Full-Width Map Card */}
           <div className={isMapFullscreen ? '' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 lg:p-5 shadow-sm dark:shadow-xl flex flex-col gap-3 lg:gap-4'}>
             {!isMapFullscreen && (
@@ -363,15 +334,6 @@ function OperationalDashboard() {
             />
           )}
         </main>
-      ) : (
-        <main className="flex-1 w-full overflow-y-auto">
-          <HistoricalTripReplay
-            initialVehicleId={selectedVehicleId || undefined}
-            vehicleList={vehicleList}
-            onVehicleChange={setSelectedVehicleId}
-          />
-        </main>
-      )}
     </div>
   );
 }

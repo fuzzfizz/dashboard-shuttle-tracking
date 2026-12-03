@@ -4,7 +4,7 @@ import { DailyMetricsMap } from '../types/metrics';
 import { FleetMap } from '../types/telemetry';
 import { VehicleLabelMap } from '../types/vehicle';
 import { getVehicleDisplayName } from '../services/vehicleRegistryService';
-import { OFFLINE_THRESHOLD_MS } from '../services/fleetStatus';
+import { OFFLINE_THRESHOLD_MS, resolveVehicleMovementDisplay } from '../services/fleetStatus';
 import { formatLastSeen } from '../services/historicalDateUtils';
 
 export type SortMode = 'distance-desc' | 'id-asc';
@@ -115,12 +115,14 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
       const isOnline = lastSeen > 0 && currentTime - lastSeen < OFFLINE_THRESHOLD_MS;
       const liveSpeed = vehicle?.speed ?? 0;
       const lastSeenFormatted = formatLastSeen(lastSeen, currentTime);
+      const movementDisplay = resolveVehicleMovementDisplay(vehicle, isOnline);
 
       return {
         vehicleId: id,
         licensePlate: getVehicleDisplayName(id, vehicleLabels),
         distanceKm,
         isOnline,
+        movementDisplay,
         liveSpeed,
         lastSeen,
         lastSeenFormatted,
@@ -375,24 +377,43 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
 
                       {/* Status Column */}
                       <td className="py-2.5 px-3 lg:py-3.5 lg:px-4">
-                        <div className="flex items-center gap-1.5">
-                          <span className="relative flex h-2 w-2 lg:h-2.5 lg:w-2.5">
-                            {row.isOnline && (
+                        <div className="flex items-center gap-2">
+                          <span className="relative flex h-2 w-2 lg:h-2.5 lg:w-2.5 shrink-0">
+                            {row.isOnline && row.movementDisplay.tone === 'emerald' && (
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                             )}
                             <span
                               className={`relative inline-flex rounded-full h-2 w-2 lg:h-2.5 lg:w-2.5 ${
-                                row.isOnline ? 'bg-emerald-500' : 'bg-rose-500'
+                                row.movementDisplay.tone === 'emerald'
+                                  ? 'bg-emerald-500'
+                                  : row.movementDisplay.tone === 'amber'
+                                  ? 'bg-amber-500'
+                                  : row.movementDisplay.tone === 'slate'
+                                  ? 'bg-slate-400'
+                                  : 'bg-rose-500'
                               }`}
                             />
                           </span>
-                          <span
-                            className={`text-xs sm:text-sm lg:text-base font-medium ${
-                              row.isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            {row.isOnline ? 'Online' : 'Signal Lost'}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`text-xs sm:text-sm font-medium ${
+                                row.movementDisplay.tone === 'emerald'
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : row.movementDisplay.tone === 'amber'
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : row.movementDisplay.tone === 'slate'
+                                  ? 'text-slate-600 dark:text-slate-300'
+                                  : 'text-rose-600 dark:text-rose-400'
+                              }`}
+                            >
+                              {row.movementDisplay.label}
+                            </span>
+                            {row.isOnline && (
+                              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">
+                                Online
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </td>
 
@@ -458,22 +479,34 @@ export const DailyDistanceTable: React.FC<DailyDistanceTableProps> = ({
                     {/* Status Pill Badge */}
                     <span
                       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold ${
-                        row.isOnline
+                        row.movementDisplay.tone === 'emerald'
                           ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60'
+                          : row.movementDisplay.tone === 'amber'
+                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
+                          : row.movementDisplay.tone === 'slate'
+                          ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
                           : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'
                       }`}
                     >
-                      <span className="relative flex h-2 w-2">
-                        {row.isOnline && (
+                      <span className="relative flex h-2 w-2 shrink-0">
+                        {row.isOnline && row.movementDisplay.tone === 'emerald' && (
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                         )}
                         <span
                           className={`relative inline-flex rounded-full h-2 w-2 ${
-                            row.isOnline ? 'bg-emerald-500' : 'bg-rose-500'
+                            row.movementDisplay.tone === 'emerald'
+                              ? 'bg-emerald-500'
+                              : row.movementDisplay.tone === 'amber'
+                              ? 'bg-amber-500'
+                              : row.movementDisplay.tone === 'slate'
+                              ? 'bg-slate-400'
+                              : 'bg-rose-500'
                           }`}
                         />
                       </span>
-                      <span>{row.isOnline ? 'Online' : 'Signal Lost'}</span>
+                      <span>
+                        {row.isOnline ? `Online · ${row.movementDisplay.label}` : row.movementDisplay.label}
+                      </span>
                     </span>
                   </div>
 

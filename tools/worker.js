@@ -18,6 +18,63 @@ export function getBangkokDate(timestamp = Date.now()) {
   return formatter.format(new Date(timestamp));
 }
 
+// Get hour (0-23) in Asia/Bangkok (UTC+7) timezone
+export function getBangkokHour(timestamp = Date.now()) {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Bangkok',
+    hour: 'numeric',
+    hour12: false,
+  });
+  const hourNum = Number(formatter.format(new Date(timestamp)));
+  return hourNum === 24 ? 0 : hourNum;
+}
+
+// Parse epoch ms or ISO-8601 timestamp string safely
+export function parseTimestampMs(rawTimestamp, fallbackMs = Date.now()) {
+  if (typeof rawTimestamp === 'number' && Number.isFinite(rawTimestamp)) {
+    return rawTimestamp;
+  }
+  if (typeof rawTimestamp === 'string' && rawTimestamp.trim()) {
+    const parsed = Date.parse(rawTimestamp.trim());
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return fallbackMs;
+}
+
+// Normalize movement payload excluding IDLE/PARKED per UI specification
+export function normalizeMovement(rawMovement, gpsFix, speed) {
+  if (gpsFix === false || rawMovement === 'NO_GPS') {
+    return 'NO_GPS';
+  }
+  if (rawMovement === 'MOVING') {
+    return 'MOVING';
+  }
+  if (rawMovement === 'UNKNOWN' || rawMovement === 'IDLE' || rawMovement === 'PARKED') {
+    return 'UNKNOWN';
+  }
+  if (typeof rawMovement === 'string' && rawMovement.trim()) {
+    return rawMovement.trim().toUpperCase();
+  }
+  return speed > 2 ? 'MOVING' : 'UNKNOWN';
+}
+
+function mergeHourlyMaps(baseMap = {}, deltaMap = {}) {
+  const merged = {};
+  for (const [h, dist] of Object.entries(baseMap || {})) {
+    const val = Number(dist) || 0;
+    if (val > 0) merged[h] = Math.round(val * 100) / 100;
+  }
+  for (const [h, dist] of Object.entries(deltaMap || {})) {
+    const val = Number(dist) || 0;
+    if (val > 0) {
+      merged[h] = Math.round(((merged[h] || 0) + val) * 100) / 100;
+    }
+  }
+  return merged;
+}
+
 // Haversine formula for distance between GPS coordinates in kilometers
 export function haversineDistance(lat1, lng1, lat2, lng2) {
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -186,71 +243,190 @@ export function startWorker(options = {}) {
   // Start connecting to primary candidate
   connectToBroker(0);
 
+  // Hydrate initial state from Supabase on startup so restart preserves today's distance & last coordinate
+  async function hydrateFromSupabase() {
+    if (!supabase) return;
+    const today = getBangkokDate();
+    try {
+      const [latestRes, metricsRes] = await Promise.all([
+        supabase
+          .from('vehicle_latest_telemetry')
+          .select('vehicle_id, lat, lng, speed, heading, gps_fix, satellites, movement, recorded_at'),
+        supabase
+          .from('daily_vehicle_metrics')
+          .select('vehicle_id, total_distance_km, max_speed_kmh, hourly_distance_km')
+          .eq('date', today),
+      ]);
+
+      const metricsByVehicle = new Map();
+      if (!metricsRes.error && Array.isArray(metricsRes.data)) {
+        for (const m of metricsRes.data) {
+          metricsByVehicle.set(m.vehicle_id, m);
+        }
+      }
+
+      if (!latestRes.error && Array.isArray(latestRes.data)) {
+        for (const row of latestRes.data) {
+          const vId = row.vehicle_id;
+          if (!vId || vehicleState.has(vId)) continue;
+
+          const metric = metricsByVehicle.get(vId);
+          const recordedMs = row.recorded_at ? Date.parse(row.recorded_at) : Date.now();
+          const savedDist = Number(metric?.total_distance_km) || 0;
+          const savedHourly = metric?.hourly_distance_km && typeof metric.hourly_distance_km === 'object'
+            ? metric.hourly_distance_km
+            : {};
+
+          const hydratedPayload = {
+            vehicle_id: vId,
+            lat: Number(row.lat),
+            lng: Number(row.lng),
+            speed: Number(row.speed) || 0,
+            heading: Number(row.heading) || 0,
+            timestamp: Number.isFinite(recordedMs) ? recordedMs : Date.now(),
+            gps_fix: row.gps_fix !== false,
+            ...(typeof row.satellites === 'number' ? { satellites: row.satellites } : {}),
+            ...(row.movement ? { movement: row.movement } : {}),
+            daily_distance_km: Math.round(savedDist * 100) / 100,
+            hourly_distance_km: savedHourly,
+          };
+
+          latestTelemetryMap.set(vId, hydratedPayload);
+          vehicleState.set(vId, {
+            lastLat: hydratedPayload.lat,
+            lastLng: hydratedPayload.lng,
+            lastSpeed: hydratedPayload.speed,
+            lastHeading: hydratedPayload.heading,
+            lastTime: hydratedPayload.timestamp,
+            lastGpsFix: hydratedPayload.gps_fix,
+            lastSatellites: hydratedPayload.satellites,
+            lastMovement: hydratedPayload.movement || 'UNKNOWN',
+            savedDistanceKm: savedDist,
+            savedHourlyKm: savedHourly,
+            pendingDistanceKm: 0,
+            pendingHourlyKm: {},
+            pendingActiveSeconds: 0,
+            maxSpeedKmh: Number(metric?.max_speed_kmh) || hydratedPayload.speed,
+            lastFlushTime: Date.now(),
+            hasDirtyLatest: false,
+            isFlushing: false,
+            currentDate: getBangkokDate(hydratedPayload.timestamp),
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('[Worker] Startup hydration warning:', err.message);
+    }
+  }
+
+  hydrateFromSupabase();
+
   async function flushVehicle(vehicle_id, state) {
     const hasDistance = state.pendingDistanceKm > 0;
     const hasActiveTime = (state.pendingActiveSeconds || 0) >= 30;
-    if (!supabase || state.isFlushing || (!hasDistance && !hasActiveTime)) return;
+    const hasDirtyLatest = Boolean(state.hasDirtyLatest);
+    if (!supabase || state.isFlushing || (!hasDistance && !hasActiveTime && !hasDirtyLatest)) return;
 
     state.isFlushing = true;
     const distanceToFlush = state.pendingDistanceKm;
+    const hourlyToFlush = { ...(state.pendingHourlyKm || {}) };
     const activeSecondsToFlush = state.pendingActiveSeconds || 0;
+    const shouldWriteLatest = hasDirtyLatest;
+
     state.pendingDistanceKm = 0;
+    state.pendingHourlyKm = {};
     state.pendingActiveSeconds = 0;
+    state.hasDirtyLatest = false;
     state.lastFlushTime = Date.now();
-    const today = state.currentDate || getBangkokDate();
+    const targetDate = state.currentDate || getBangkokDate();
 
     try {
-      const { data: existing, error: fetchErr } = await supabase
-        .from('daily_vehicle_metrics')
-        .select('total_distance_km, max_speed_kmh, active_minutes, avg_speed_kmh')
-        .eq('vehicle_id', vehicle_id)
-        .eq('date', today)
-        .maybeSingle();
+      // 1. Upsert latest telemetry (1 row per vehicle, every 5s)
+      if (shouldWriteLatest && Number.isFinite(state.lastLat) && Number.isFinite(state.lastLng)) {
+        const { error: latestErr } = await supabase.from('vehicle_latest_telemetry').upsert({
+          vehicle_id,
+          lat: state.lastLat,
+          lng: state.lastLng,
+          speed: state.lastSpeed ?? 0,
+          heading: state.lastHeading ?? 0,
+          gps_fix: state.lastGpsFix !== false,
+          satellites: typeof state.lastSatellites === 'number' ? state.lastSatellites : null,
+          movement: state.lastMovement || null,
+          recorded_at: new Date(state.lastTime || Date.now()).toISOString(),
+        });
 
-      if (fetchErr) {
-        console.error(`[Worker Error] Failed to fetch current metrics for ${vehicle_id}:`, fetchErr.message);
-        state.pendingDistanceKm += distanceToFlush;
-        state.pendingActiveSeconds += activeSecondsToFlush;
-        return;
+        if (latestErr) {
+          console.error(`[Worker Error] Failed to upsert latest telemetry for ${vehicle_id}:`, latestErr.message);
+          state.hasDirtyLatest = true;
+        }
       }
 
-      const existingDistance = Number(existing?.total_distance_km) || 0;
-      const existingMaxSpeed = Number(existing?.max_speed_kmh) || 0;
-      const existingActiveMinutes = Number(existing?.active_minutes) || 0;
+      // 2. Upsert daily metrics + hourly_distance_km (1 row per vehicle per day)
+      if (hasDistance || hasActiveTime) {
+        const { data: existing, error: fetchErr } = await supabase
+          .from('daily_vehicle_metrics')
+          .select('total_distance_km, max_speed_kmh, active_minutes, avg_speed_kmh, hourly_distance_km')
+          .eq('vehicle_id', vehicle_id)
+          .eq('date', targetDate)
+          .maybeSingle();
 
-      const newTotalDistance = Math.round((existingDistance + distanceToFlush) * 100) / 100;
-      const newMaxSpeed = Math.max(existingMaxSpeed, Math.round(state.maxSpeedKmh * 10) / 10);
+        if (fetchErr) {
+          console.error(`[Worker Error] Failed to fetch current metrics for ${vehicle_id}:`, fetchErr.message);
+          state.pendingDistanceKm += distanceToFlush;
+          state.pendingHourlyKm = mergeHourlyMaps(state.pendingHourlyKm, hourlyToFlush);
+          state.pendingActiveSeconds += activeSecondsToFlush;
+          return;
+        }
 
-      const addedMinutes = Math.floor(activeSecondsToFlush / 60);
-      const remainingSeconds = activeSecondsToFlush % 60;
-      state.pendingActiveSeconds += remainingSeconds;
-      const newActiveMinutes = existingActiveMinutes + addedMinutes;
+        const existingDistance = Number(existing?.total_distance_km) || 0;
+        const existingMaxSpeed = Number(existing?.max_speed_kmh) || 0;
+        const existingActiveMinutes = Number(existing?.active_minutes) || 0;
+        const existingHourly =
+          existing?.hourly_distance_km && typeof existing.hourly_distance_km === 'object'
+            ? existing.hourly_distance_km
+            : {};
 
-      const newAvgSpeed = newActiveMinutes > 0 && newTotalDistance > 0
-        ? Math.round((newTotalDistance / (newActiveMinutes / 60)) * 10) / 10
-        : (Number(existing?.avg_speed_kmh) || 0);
+        const newTotalDistance = Math.round((existingDistance + distanceToFlush) * 10000) / 10000;
+        const newMaxSpeed = Math.max(existingMaxSpeed, Math.round(state.maxSpeedKmh * 10) / 10);
+        const mergedHourly = mergeHourlyMaps(existingHourly, hourlyToFlush);
 
-      const { error: upsertErr } = await supabase.from('daily_vehicle_metrics').upsert({
-        vehicle_id,
-        date: today,
-        total_distance_km: newTotalDistance,
-        max_speed_kmh: newMaxSpeed,
-        avg_speed_kmh: newAvgSpeed,
-        active_minutes: newActiveMinutes,
-        last_updated_at: new Date().toISOString(),
-      });
+        const addedMinutes = Math.floor(activeSecondsToFlush / 60);
+        const remainingSeconds = activeSecondsToFlush % 60;
+        state.pendingActiveSeconds += remainingSeconds;
+        const newActiveMinutes = existingActiveMinutes + addedMinutes;
 
-      if (upsertErr) {
-        console.error(`[Worker Error] Failed to upsert metrics for ${vehicle_id}:`, upsertErr.message);
-        state.pendingDistanceKm += distanceToFlush;
-        state.pendingActiveSeconds += activeSecondsToFlush;
-      } else {
-        console.log(`[Worker] Updated ${vehicle_id}: +${distanceToFlush.toFixed(3)} km, +${addedMinutes}m active (Total: ${newTotalDistance} km, ${newActiveMinutes} min, Date: ${today})`);
+        const newAvgSpeed = newActiveMinutes > 0 && newTotalDistance > 0
+          ? Math.round((newTotalDistance / (newActiveMinutes / 60)) * 10) / 10
+          : (Number(existing?.avg_speed_kmh) || 0);
+
+        const { error: upsertErr } = await supabase.from('daily_vehicle_metrics').upsert({
+          vehicle_id,
+          date: targetDate,
+          total_distance_km: newTotalDistance,
+          max_speed_kmh: newMaxSpeed,
+          avg_speed_kmh: newAvgSpeed,
+          active_minutes: newActiveMinutes,
+          hourly_distance_km: mergedHourly,
+          last_updated_at: new Date().toISOString(),
+        });
+
+        if (upsertErr) {
+          console.error(`[Worker Error] Failed to upsert metrics for ${vehicle_id}:`, upsertErr.message);
+          state.pendingDistanceKm += distanceToFlush;
+          state.pendingHourlyKm = mergeHourlyMaps(state.pendingHourlyKm, hourlyToFlush);
+          state.pendingActiveSeconds += activeSecondsToFlush;
+        } else {
+          state.savedDistanceKm = newTotalDistance;
+          state.savedHourlyKm = mergedHourly;
+          console.log(`[Worker] Updated ${vehicle_id}: +${distanceToFlush.toFixed(3)} km, +${addedMinutes}m active (Total: ${newTotalDistance.toFixed(2)} km, ${newActiveMinutes} min, Date: ${targetDate})`);
+        }
       }
     } catch (flushErr) {
       console.error(`[Worker Error] Unexpected error during flush for ${vehicle_id}:`, flushErr.message);
       state.pendingDistanceKm += distanceToFlush;
+      state.pendingHourlyKm = mergeHourlyMaps(state.pendingHourlyKm, hourlyToFlush);
       state.pendingActiveSeconds += activeSecondsToFlush;
+      if (shouldWriteLatest) state.hasDirtyLatest = true;
     } finally {
       state.isFlushing = false;
     }
@@ -261,7 +437,8 @@ export function startWorker(options = {}) {
     for (const [vehicle_id, state] of vehicleState.entries()) {
       const hasDistance = state.pendingDistanceKm > 0;
       const hasActiveTime = (state.pendingActiveSeconds || 0) >= 30;
-      if ((hasDistance || hasActiveTime) && !state.isFlushing) {
+      const hasDirtyLatest = Boolean(state.hasDirtyLatest);
+      if ((hasDistance || hasActiveTime || hasDirtyLatest) && !state.isFlushing) {
         promises.push(flushVehicle(vehicle_id, state));
       }
     }
@@ -304,29 +481,132 @@ export function startWorker(options = {}) {
           vehicle_id = parts[parts.length - 2];
         }
       }
-      const lat = typeof data.lat === 'number' && !isNaN(data.lat) ? data.lat : (typeof data.latitude === 'number' && !isNaN(data.latitude) ? data.latitude : null);
-      const lng = typeof data.lng === 'number' && !isNaN(data.lng) ? data.lng : (typeof data.longitude === 'number' && !isNaN(data.longitude) ? data.longitude : null);
+      const rawLat = typeof data.lat === 'number' && !isNaN(data.lat)
+        ? data.lat
+        : (typeof data.latitude === 'number' && !isNaN(data.latitude) ? data.latitude : null);
+      const rawLng = typeof data.lng === 'number' && !isNaN(data.lng)
+        ? data.lng
+        : (typeof data.longitude === 'number' && !isNaN(data.longitude) ? data.longitude : null);
       const { speed, heading, timestamp } = data;
+      const gpsFix = data.gps_fix !== false && data.movement !== 'NO_GPS';
+      const satellites = typeof data.satellites === 'number' && !isNaN(data.satellites) ? data.satellites : undefined;
+      const altitude = typeof data.altitude === 'number' && !isNaN(data.altitude) ? data.altitude : undefined;
+      const ignition = typeof data.ignition === 'boolean' ? data.ignition : undefined;
 
-      if (!vehicle_id || lat === null || lng === null) {
+      if (!vehicle_id) {
+        return;
+      }
+
+      let state = vehicleState.get(vehicle_id);
+      const hasValidIncomingCoords = rawLat !== null && rawLng !== null && !(rawLat === 0 && rawLng === 0);
+      const effectiveLat = gpsFix && hasValidIncomingCoords
+        ? rawLat
+        : (state && Number.isFinite(state.lastLat) ? state.lastLat : rawLat);
+      const effectiveLng = gpsFix && hasValidIncomingCoords
+        ? rawLng
+        : (state && Number.isFinite(state.lastLng) ? state.lastLng : rawLng);
+
+      if (effectiveLat === null || effectiveLng === null) {
         return;
       }
 
       ensureVehicleRegistered(vehicle_id);
 
       const now = Date.now();
-      const today = getBangkokDate(now);
       const numericSpeed = typeof speed === 'number' && !isNaN(speed) ? speed : 0;
       const numericHeading = typeof heading === 'number' && !isNaN(heading) ? heading : 0;
-      const payloadTimestamp = typeof timestamp === 'number' && !isNaN(timestamp) ? timestamp : now;
+      const payloadTimestamp = parseTimestampMs(timestamp, now);
+      const packetDate = getBangkokDate(payloadTimestamp);
+      const packetHour = getBangkokHour(payloadTimestamp);
+      const movement = normalizeMovement(data.movement, gpsFix, numericSpeed);
+
+      if (!state) {
+        state = {
+          lastLat: effectiveLat,
+          lastLng: effectiveLng,
+          lastSpeed: gpsFix ? numericSpeed : 0,
+          lastHeading: numericHeading,
+          lastTime: payloadTimestamp,
+          lastGpsFix: gpsFix,
+          lastSatellites: satellites,
+          lastMovement: movement,
+          savedDistanceKm: 0,
+          savedHourlyKm: {},
+          pendingDistanceKm: 0,
+          pendingHourlyKm: {},
+          pendingActiveSeconds: 0,
+          maxSpeedKmh: gpsFix ? numericSpeed : 0,
+          lastFlushTime: now,
+          hasDirtyLatest: true,
+          isFlushing: false,
+          currentDate: packetDate,
+        };
+        vehicleState.set(vehicle_id, state);
+      } else {
+        if (state.currentDate !== packetDate) {
+          await flushVehicle(vehicle_id, state);
+          state.currentDate = packetDate;
+          state.savedDistanceKm = 0;
+          state.savedHourlyKm = {};
+          state.pendingDistanceKm = 0;
+          state.pendingHourlyKm = {};
+          state.pendingActiveSeconds = 0;
+          state.maxSpeedKmh = gpsFix ? numericSpeed : 0;
+        }
+
+        if (gpsFix && hasValidIncomingCoords) {
+          const dist = haversineDistance(state.lastLat, state.lastLng, effectiveLat, effectiveLng);
+          const timeElapsedSec = Math.abs(payloadTimestamp - state.lastTime) / 1000;
+          const timeElapsedHours = timeElapsedSec / 3600;
+          const impliedSpeed = timeElapsedHours > 0 ? dist / timeElapsedHours : 0;
+
+          const isJitter = dist < 0.008 && numericSpeed < 1.5;
+          const isTeleportGlitch = (timeElapsedHours === 0 && dist > 0.008) || impliedSpeed > 150;
+
+          if (!isJitter && !isTeleportGlitch) {
+            state.pendingDistanceKm += dist;
+            const hourKey = String(packetHour);
+            state.pendingHourlyKm[hourKey] = (state.pendingHourlyKm[hourKey] || 0) + dist;
+          }
+
+          // Active running time: vehicle is moving (speed >= 2.0 km/h or dist >= 0.008 km)
+          // and time gap between consecutive pings is within 120 seconds
+          const isMoving = numericSpeed >= 2.0 || (!isJitter && !isTeleportGlitch && dist >= 0.008);
+          if (isMoving && timeElapsedSec > 0 && timeElapsedSec <= 120) {
+            state.pendingActiveSeconds = (state.pendingActiveSeconds || 0) + timeElapsedSec;
+          }
+
+          state.lastLat = effectiveLat;
+          state.lastLng = effectiveLng;
+          state.maxSpeedKmh = Math.max(state.maxSpeedKmh, numericSpeed);
+        }
+
+        state.lastSpeed = gpsFix ? numericSpeed : 0;
+        state.lastHeading = numericHeading;
+        state.lastTime = payloadTimestamp;
+        state.lastGpsFix = gpsFix;
+        state.lastSatellites = satellites;
+        state.lastMovement = movement;
+        state.hasDirtyLatest = true;
+      }
+
+      const liveHourlyKm = mergeHourlyMaps(state.savedHourlyKm, state.pendingHourlyKm);
+      const liveDailyDistanceKm = Math.round((state.savedDistanceKm + state.pendingDistanceKm) * 100) / 100;
 
       const currentPayload = {
         vehicle_id,
-        lat,
-        lng,
-        speed: numericSpeed,
+        lat: effectiveLat,
+        lng: effectiveLng,
+        speed: gpsFix ? numericSpeed : 0,
         heading: numericHeading,
         timestamp: payloadTimestamp,
+        gps_fix: gpsFix,
+        ...(satellites !== undefined ? { satellites } : {}),
+        movement,
+        ...(altitude !== undefined ? { altitude } : {}),
+        ...(ignition !== undefined ? { ignition } : {}),
+        daily_distance_km: liveDailyDistanceKm,
+        hourly_distance_km: liveHourlyKm,
       };
       latestTelemetryMap.set(vehicle_id, currentPayload);
       emitter.emit('telemetry', currentPayload);
@@ -338,83 +618,8 @@ export function startWorker(options = {}) {
         }
       }
 
-      let state = vehicleState.get(vehicle_id);
-      if (!state) {
-        state = {
-          lastLat: lat,
-          lastLng: lng,
-          lastSpeed: numericSpeed,
-          lastTime: timestamp || now,
-          lastBreadcrumbTime: now,
-          lastBreadcrumbLat: lat,
-          lastBreadcrumbLng: lng,
-          pendingDistanceKm: 0,
-          pendingActiveSeconds: 0,
-          maxSpeedKmh: numericSpeed,
-          lastFlushTime: now,
-          isFlushing: false,
-          currentDate: today,
-        };
-        vehicleState.set(vehicle_id, state);
-      } else {
-        if (state.currentDate !== today) {
-          state.currentDate = today;
-          state.maxSpeedKmh = numericSpeed;
-          state.pendingActiveSeconds = 0;
-        }
-
-        const dist = haversineDistance(state.lastLat, state.lastLng, lat, lng);
-        const timeElapsedSec = Math.abs((timestamp || now) - state.lastTime) / 1000;
-        const timeElapsedHours = timeElapsedSec / 3600;
-        const impliedSpeed = timeElapsedHours > 0 ? dist / timeElapsedHours : 0;
-
-        const isJitter = dist < 0.008 && numericSpeed < 1.5;
-        const isTeleportGlitch = (timeElapsedHours === 0 && dist > 0.008) || impliedSpeed > 150;
-
-        if (!isJitter && !isTeleportGlitch) {
-          state.pendingDistanceKm += dist;
-        }
-
-        // Active running time: vehicle is moving (speed >= 2.0 km/h or dist >= 0.008 km)
-        // and time gap between consecutive pings is within 120 seconds
-        const isMoving = numericSpeed >= 2.0 || (!isJitter && !isTeleportGlitch && dist >= 0.008);
-        if (isMoving && timeElapsedSec > 0 && timeElapsedSec <= 120) {
-          state.pendingActiveSeconds = (state.pendingActiveSeconds || 0) + timeElapsedSec;
-        }
-
-        state.lastLat = lat;
-        state.lastLng = lng;
-        state.lastSpeed = numericSpeed;
-        state.lastTime = timestamp || now;
-        state.maxSpeedKmh = Math.max(state.maxSpeedKmh, numericSpeed);
-      }
-
-      // Downsampled breadcrumb log: save every 10s or if moved > 20 meters
-      if (supabase) {
-        const distFromLastBreadcrumb = haversineDistance(state.lastBreadcrumbLat, state.lastBreadcrumbLng, lat, lng);
-        if (now - state.lastBreadcrumbTime >= 10000 || distFromLastBreadcrumb >= 0.02) {
-          state.lastBreadcrumbTime = now;
-          state.lastBreadcrumbLat = lat;
-          state.lastBreadcrumbLng = lng;
-
-          supabase
-            .from('telemetry_logs')
-            .insert({
-              vehicle_id,
-              lat,
-              lng,
-              speed: numericSpeed,
-              heading: numericHeading,
-              recorded_at: new Date(timestamp || now).toISOString(),
-            })
-            .then(({ error }) => {
-              if (error) console.warn(`[Worker] Breadcrumb log error for ${vehicle_id}:`, error.message);
-            });
-        }
-      }
-
-      // Flush if interval exceeded
-      if (now - state.lastFlushTime >= 5000 && state.pendingDistanceKm > 0) {
+      // Flush latest telemetry + daily metrics if 5s interval exceeded
+      if (now - state.lastFlushTime >= 5000 && (state.pendingDistanceKm > 0 || state.hasDirtyLatest)) {
         await flushVehicle(vehicle_id, state);
       }
     } catch (err) {

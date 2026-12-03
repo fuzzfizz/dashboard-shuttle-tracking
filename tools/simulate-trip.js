@@ -252,11 +252,14 @@ async function runSimulation() {
         const pos = getPositionAtDistance(isReversing ? totalRouteMeters : 0);
         const payload = {
           vehicle_id: config.vehicleId,
-          lat: parseFloat(pos.lat.toFixed(6)),
-          lng: parseFloat(pos.lng.toFixed(6)),
+          latitude: parseFloat(pos.lat.toFixed(6)),
+          longitude: parseFloat(pos.lng.toFixed(6)),
           speed: 0.0,
           heading: parseFloat(pos.bearing.toFixed(1)),
-          timestamp: Date.now(),
+          satellites: 12,
+          gps_fix: true,
+          movement: 'UNKNOWN',
+          timestamp: new Date().toISOString(),
         };
 
         const topic = config.topicBase.includes('v1')
@@ -309,11 +312,14 @@ async function runSimulation() {
 
       const payload = {
         vehicle_id: config.vehicleId,
-        lat: parseFloat(pos.lat.toFixed(6)),
-        lng: parseFloat(pos.lng.toFixed(6)),
+        latitude: parseFloat(pos.lat.toFixed(6)),
+        longitude: parseFloat(pos.lng.toFixed(6)),
         speed: parseFloat(displaySpeed.toFixed(1)),
         heading: parseFloat(displayHeading.toFixed(1)),
-        timestamp: Date.now(),
+        satellites: 12,
+        gps_fix: true,
+        movement: 'MOVING',
+        timestamp: new Date().toISOString(),
       };
 
       const topic = config.topicBase.includes('v1')
@@ -327,7 +333,7 @@ async function runSimulation() {
       const directionStr = isReversing ? '⬅ Returning to Pickup' : '➡ Heading to Dropoff';
 
       console.log(
-        `[Step ${step}] 🚌 ${config.vehicleId}: ${payload.lat}, ${payload.lng} | ${payload.speed} km/h | ` +
+        `[Step ${step}] 🚌 ${config.vehicleId}: ${payload.latitude}, ${payload.longitude} | ${payload.speed} km/h | ` +
           `Progress: ${distKm}/${totalKm} km (${progressPct}%) | Head: ${payload.heading}° | ${directionStr}`
       );
     }

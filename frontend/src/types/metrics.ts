@@ -5,6 +5,7 @@ export interface DailyVehicleMetric {
   max_speed_kmh: number;
   avg_speed_kmh: number;
   active_minutes: number;
+  hourly_distance_km?: Record<string, number>;
   last_updated_at: string;
 }
 

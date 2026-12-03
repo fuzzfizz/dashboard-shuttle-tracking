@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeVehicleStatus, calculateFleetStats } from '../fleetStatus';
+import { computeVehicleStatus, calculateFleetStats, resolveVehicleMovementDisplay } from '../fleetStatus';
 import { TelemetryPayload } from '../../types/telemetry';
 
 describe('fleetStatus helpers', () => {
@@ -43,5 +43,45 @@ describe('fleetStatus helpers', () => {
     expect(stats.totalVehicles).toBe(2);
     expect(stats.onlineVehicles).toBe(1);
     expect(stats.averageSpeed).toBe(20.0);
+  });
+
+  it('resolves movement status labels excluding IDLE/PARKED', () => {
+    expect(resolveVehicleMovementDisplay(mockTelemetry1, false)).toEqual({
+      key: 'SIGNAL_LOST',
+      label: 'Signal Lost',
+      tone: 'rose',
+    });
+
+    expect(
+      resolveVehicleMovementDisplay({ ...mockTelemetry1, gps_fix: false, movement: 'NO_GPS' }, true)
+    ).toEqual({
+      key: 'NO_GPS',
+      label: 'ไม่สามารถระบุพิกัด GPS',
+      tone: 'amber',
+    });
+
+    expect(
+      resolveVehicleMovementDisplay({ ...mockTelemetry1, movement: 'MOVING', gps_fix: true }, true)
+    ).toEqual({
+      key: 'MOVING',
+      label: 'รถกำลังเคลื่อนที่',
+      tone: 'emerald',
+    });
+
+    expect(
+      resolveVehicleMovementDisplay({ ...mockTelemetry1, movement: 'PARKED', gps_fix: true }, true)
+    ).toEqual({
+      key: 'UNKNOWN',
+      label: 'ไม่สามารถระบุสถานะรถ',
+      tone: 'slate',
+    });
+
+    expect(
+      resolveVehicleMovementDisplay({ ...mockTelemetry1, movement: 'UNKNOWN', gps_fix: true }, true)
+    ).toEqual({
+      key: 'UNKNOWN',
+      label: 'ไม่สามารถระบุสถานะรถ',
+      tone: 'slate',
+    });
   });
 });

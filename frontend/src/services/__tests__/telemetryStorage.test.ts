@@ -54,25 +54,20 @@ describe('telemetryStorage', () => {
       expect(result).toEqual({});
     });
 
-    it('fetches and maps latest telemetry per vehicle from telemetry_logs', async () => {
+    it('fetches and maps latest telemetry per vehicle from vehicle_latest_telemetry in a single query', async () => {
       vi.spyOn(supabaseClientModule, 'isSupabaseConfigured').mockReturnValue(true);
 
-      const mockLogs = [
+      const mockRows = [
         {
           vehicle_id: 'shuttle-cm-01',
           lat: 18.78397,
           lng: 98.977603,
           speed: 31.4,
           heading: 182.8,
+          gps_fix: true,
+          satellites: 12,
+          movement: 'MOVING',
           recorded_at: '2026-10-26T09:38:45.744Z',
-        },
-        {
-          vehicle_id: 'shuttle-cm-01', // Older log for same vehicle
-          lat: 18.784361,
-          lng: 98.977623,
-          speed: 32.8,
-          heading: 182.8,
-          recorded_at: '2026-10-26T09:38:40.737Z',
         },
         {
           vehicle_id: 'shuttle-02',
@@ -80,14 +75,14 @@ describe('telemetryStorage', () => {
           lng: 100.5018,
           speed: 20.0,
           heading: 90.0,
+          gps_fix: true,
+          movement: 'UNKNOWN',
           recorded_at: '2026-10-26T09:30:00.000Z',
         },
       ];
 
       const mockQueryBuilder = {
-        select: vi.fn().mockReturnThis(),
-        order: vi.fn().mockReturnThis(),
-        limit: vi.fn().mockResolvedValue({ data: mockLogs, error: null }),
+        select: vi.fn().mockResolvedValue({ data: mockRows, error: null }),
       };
 
       const mockSupabase = {
@@ -98,7 +93,8 @@ describe('telemetryStorage', () => {
 
       const result = await fetchLastKnownTelemetry();
 
-      expect(mockSupabase.from).toHaveBeenCalledWith('telemetry_logs');
+      expect(mockSupabase.from).toHaveBeenCalledTimes(1);
+      expect(mockSupabase.from).toHaveBeenCalledWith('vehicle_latest_telemetry');
       expect(Object.keys(result)).toHaveLength(2);
       expect(result['shuttle-cm-01']).toEqual({
         vehicle_id: 'shuttle-cm-01',
@@ -106,6 +102,9 @@ describe('telemetryStorage', () => {
         lng: 98.977603,
         speed: 31.4,
         heading: 182.8,
+        gps_fix: true,
+        satellites: 12,
+        movement: 'MOVING',
         timestamp: new Date('2026-10-26T09:38:45.744Z').getTime(),
       });
       expect(result['shuttle-02'].vehicle_id).toBe('shuttle-02');
@@ -115,9 +114,7 @@ describe('telemetryStorage', () => {
       vi.spyOn(supabaseClientModule, 'isSupabaseConfigured').mockReturnValue(true);
 
       const mockQueryBuilder = {
-        select: vi.fn().mockReturnThis(),
-        order: vi.fn().mockReturnThis(),
-        limit: vi.fn().mockResolvedValue({ data: null, error: { message: 'Database error' } }),
+        select: vi.fn().mockResolvedValue({ data: null, error: { message: 'Database error' } }),
       };
 
       const mockSupabase = {
@@ -128,59 +125,6 @@ describe('telemetryStorage', () => {
 
       const result = await fetchLastKnownTelemetry();
       expect(result).toEqual({});
-    });
-
-    it('queries the latest 1 row per vehicle from telemetry_logs using vehicles as the primary source (no daily_vehicle_metrics scan)', async () => {
-      vi.spyOn(supabaseClientModule, 'isSupabaseConfigured').mockReturnValue(true);
-
-      const perVehicleEqCalls: string[] = [];
-      const queriedTables: string[] = [];
-      const mockFrom = vi.fn((table: string) => {
-        queriedTables.push(table);
-        if (table === 'vehicles') {
-          return {
-            select: vi.fn().mockResolvedValue({
-              data: [{ vehicle_id: 'shuttle-01' }, { vehicle_id: 'shuttle-02' }],
-              error: null,
-            }),
-          };
-        }
-        // telemetry_logs
-        return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn((_col: string, id: string) => {
-              perVehicleEqCalls.push(id);
-              return {
-                order: vi.fn().mockReturnValue({
-                  limit: vi.fn().mockResolvedValue({
-                    data: [
-                      {
-                        vehicle_id: id,
-                        lat: id === 'shuttle-01' ? 18.79 : 18.80,
-                        lng: 98.98,
-                        speed: 25,
-                        heading: 90,
-                        recorded_at: '2026-12-02T03:00:00.000Z',
-                      },
-                    ],
-                    error: null,
-                  }),
-                }),
-              };
-            }),
-          }),
-        };
-      });
-
-      vi.spyOn(supabaseClientModule, 'getSupabaseClient').mockReturnValue({ from: mockFrom } as any);
-
-      const result = await fetchLastKnownTelemetry();
-
-      expect(queriedTables).not.toContain('daily_vehicle_metrics');
-      expect(perVehicleEqCalls.sort()).toEqual(['shuttle-01', 'shuttle-02']);
-      expect(Object.keys(result).sort()).toEqual(['shuttle-01', 'shuttle-02']);
-      expect(result['shuttle-01'].lat).toBe(18.79);
-      expect(result['shuttle-02'].lat).toBe(18.80);
     });
   });
 });

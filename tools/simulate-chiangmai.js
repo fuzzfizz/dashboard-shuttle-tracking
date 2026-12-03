@@ -133,11 +133,14 @@ client.on('connect', () => {
       const pos = getPositionAtDistance(isReversing ? 0 : totalRouteMeters);
       const payload = {
         vehicle_id: VEHICLE_ID,
-        lat: parseFloat(pos.lat.toFixed(6)),
-        lng: parseFloat(pos.lng.toFixed(6)),
+        latitude: parseFloat(pos.lat.toFixed(6)),
+        longitude: parseFloat(pos.lng.toFixed(6)),
         speed: 0.0,
         heading: parseFloat(pos.bearing.toFixed(1)),
-        timestamp: Date.now(),
+        satellites: 12,
+        gps_fix: true,
+        movement: 'UNKNOWN',
+        timestamp: new Date().toISOString(),
       };
       client.publish(publishTopic, JSON.stringify(payload));
       console.log(
@@ -176,11 +179,14 @@ client.on('connect', () => {
 
     const payload = {
       vehicle_id: VEHICLE_ID,
-      lat: parseFloat(pos.lat.toFixed(6)),
-      lng: parseFloat(pos.lng.toFixed(6)),
+      latitude: parseFloat(pos.lat.toFixed(6)),
+      longitude: parseFloat(pos.lng.toFixed(6)),
       speed: parseFloat(speedKmh.toFixed(1)),
       heading: parseFloat(heading.toFixed(1)),
-      timestamp: Date.now(),
+      satellites: 12,
+      gps_fix: true,
+      movement: 'MOVING',
+      timestamp: new Date().toISOString(),
     };
 
     const topic = publishTopic;
@@ -190,7 +196,7 @@ client.on('connect', () => {
     const directionStr = isReversing ? '⬅️ (To Central Airport)' : '➡️ (To Technical College)';
     console.log(
       `[${new Date().toLocaleTimeString()}] Step ${step} | ${VEHICLE_ID} ${directionStr} | ` +
-        `Loc: ${payload.lat}, ${payload.lng} | Spd: ${payload.speed} km/h | ` +
+        `Loc: ${payload.latitude}, ${payload.longitude} | Spd: ${payload.speed} km/h | ` +
         `Heading: ${payload.heading.toString().padStart(5, ' ')}° | Progress: ${progressPct}% (${(currentDistance / 1000).toFixed(2)} / ${(totalRouteMeters / 1000).toFixed(2)} km)`
     );
   }

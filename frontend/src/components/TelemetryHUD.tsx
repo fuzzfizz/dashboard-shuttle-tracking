@@ -1,6 +1,7 @@
 import React from 'react';
 import { Gauge, Radio, Clock, Bus, X, Route } from 'lucide-react';
 import { ConnectionStatus, FleetStats, TelemetryPayload } from '../types/telemetry';
+import { resolveVehicleMovementDisplay } from '../services/fleetStatus';
 
 export interface TelemetryHUDProps {
   telemetry: TelemetryPayload | null;
@@ -58,7 +59,9 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
     return `${days}d ago`;
   };
 
-  const isMoving = telemetry && (telemetry.speed ?? 0) > 2;
+  const movementDisplay = telemetry
+    ? resolveVehicleMovementDisplay(telemetry, isOnline !== false)
+    : null;
 
   return (
     <div className={className ?? "absolute bottom-3 sm:bottom-6 left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 z-[1000] w-auto sm:w-[92vw] sm:max-w-xl pb-[env(safe-area-inset-bottom)]"}>
@@ -70,25 +73,32 @@ export const TelemetryHUD: React.FC<TelemetryHUDProps> = ({
               <span className={`inline-flex rounded-full h-2.5 w-2.5 ${getStatusColor(status).split(' ')[0]}`}></span>
             </div>
             <div>
-              {telemetry ? (
-                // Consumer-friendly vehicle status without broker jargon
+              {telemetry && movementDisplay ? (
                 <div className="text-xs sm:text-sm font-semibold flex items-center gap-1.5 leading-normal">
-                  {isOnline === false ? (
-                    <span className="text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                      <span>Signal Lost</span>
-                    </span>
-                  ) : isMoving ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      <span>Moving</span>
-                    </span>
-                  ) : (
-                    <span className="text-slate-600 dark:text-slate-300 font-medium flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                      <span>Parked</span>
-                    </span>
-                  )}
+                  <span
+                    className={`font-semibold flex items-center gap-1.5 ${
+                      movementDisplay.tone === 'emerald'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : movementDisplay.tone === 'amber'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : movementDisplay.tone === 'slate'
+                        ? 'text-slate-600 dark:text-slate-300 font-medium'
+                        : 'text-rose-600 dark:text-rose-400'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        movementDisplay.tone === 'emerald'
+                          ? 'bg-emerald-500'
+                          : movementDisplay.tone === 'amber'
+                          ? 'bg-amber-500'
+                          : movementDisplay.tone === 'slate'
+                          ? 'bg-slate-400'
+                          : 'bg-rose-500'
+                      }`}
+                    />
+                    <span>{movementDisplay.label}</span>
+                  </span>
                 </div>
               ) : (
                 // Overview mode status

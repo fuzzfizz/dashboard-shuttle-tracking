@@ -547,5 +547,54 @@ describe('DailyDistanceTable', () => {
       expect(screen.getByTestId('vehicle-row-shuttle-01')).toBeInTheDocument();
       expect(screen.queryByTestId('vehicle-row-shuttle-02')).toBeNull();
     });
+
+    it('renders Thai movement status labels (MOVING, NO_GPS, UNKNOWN) excluding IDLE/PARKED', () => {
+      const now = 100000;
+      const vehicles: FleetMap = {
+        'CAR001': {
+          vehicle_id: 'CAR001',
+          lat: 18.79,
+          lng: 98.95,
+          speed: 40,
+          gps_fix: true,
+          movement: 'MOVING',
+          timestamp: now - 1000,
+        },
+        'CAR002': {
+          vehicle_id: 'CAR002',
+          lat: 18.79,
+          lng: 98.95,
+          speed: 0,
+          gps_fix: false,
+          movement: 'NO_GPS',
+          timestamp: now - 1000,
+        },
+        'CAR003': {
+          vehicle_id: 'CAR003',
+          lat: 18.79,
+          lng: 98.95,
+          speed: 0,
+          gps_fix: true,
+          movement: 'PARKED',
+          timestamp: now - 1000,
+        },
+      };
+
+      render(
+        <DailyDistanceTable
+          dailyMetrics={{}}
+          vehicles={vehicles}
+          lastSeenMap={{ 'CAR001': now - 1000, 'CAR002': now - 1000, 'CAR003': now - 1000 }}
+          selectedVehicleId={null}
+          onOpenVehicleMap={vi.fn()}
+          now={now}
+        />
+      );
+
+      expect(screen.getAllByText(/รถกำลังเคลื่อนที่/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/ไม่สามารถระบุพิกัด GPS/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/ไม่สามารถระบุสถานะรถ/).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/IDLE|PARKED/)).toBeNull();
+    });
   });
 });

@@ -34,7 +34,7 @@ export function loadLastKnownVehicles(): FleetMap {
 }
 
 /**
- * Fetches the latest telemetry position per vehicle from Supabase telemetry_logs table.
+ * Fetches the latest telemetry position per vehicle from Supabase vehicle_latest_telemetry table (1 row/vehicle).
  */
 export async function fetchLastKnownTelemetry(): Promise<FleetMap> {
   if (!isSupabaseConfigured()) {
@@ -45,70 +45,32 @@ export async function fetchLastKnownTelemetry(): Promise<FleetMap> {
   if (!supabase) return {};
 
   try {
-    // 1. Discover fleet vehicle IDs from the primary `vehicles` registry table (O(number of vehicles))
-    const knownIds = new Set<string>();
-    try {
-      const vehiclesRes = await supabase.from('vehicles').select('vehicle_id');
-      if (vehiclesRes && !vehiclesRes.error && Array.isArray(vehiclesRes.data)) {
-        for (const row of vehiclesRes.data as Array<{ vehicle_id?: string | null }>) {
-          const id = typeof row.vehicle_id === 'string' ? row.vehicle_id.trim() : '';
-          if (id) knownIds.add(id);
-        }
-      }
-    } catch {
-      // Ignore discovery errors and fall back to recent telemetry_logs
-    }
+    const { data, error } = await supabase
+      .from('vehicle_latest_telemetry')
+      .select('vehicle_id, lat, lng, speed, heading, gps_fix, satellites, movement, recorded_at');
 
-    // 2. Fetch the single latest telemetry row per registered vehicle using the (vehicle_id, recorded_at DESC) index
-    let data: any[] = [];
-    if (knownIds.size > 0) {
-      const perVehicleResults = await Promise.allSettled(
-        Array.from(knownIds).map((id) =>
-          supabase
-            .from('telemetry_logs')
-            .select('vehicle_id, lat, lng, speed, heading, recorded_at')
-            .eq('vehicle_id', id)
-            .order('recorded_at', { ascending: false })
-            .limit(1)
-        )
-      );
-
-      for (const res of perVehicleResults) {
-        if (res.status === 'fulfilled' && res.value && !res.value.error && Array.isArray(res.value.data)) {
-          data.push(...res.value.data);
-        }
-      }
-    } else {
-      // 3. Fallback when `vehicles` table is empty or unpopulated: scan latest 100 telemetry_logs
-      const { data: logsData, error } = await supabase
-        .from('telemetry_logs')
-        .select('vehicle_id, lat, lng, speed, heading, recorded_at')
-        .order('recorded_at', { ascending: false })
-        .limit(100);
-
-      if (error || !logsData) {
-        if (error) console.warn('Supabase fetchLastKnownTelemetry error:', error.message);
-        return {};
-      }
-      data = logsData;
+    if (error || !data) {
+      if (error) console.warn('Supabase fetchLastKnownTelemetry error:', error.message);
+      return {};
     }
 
     const latestFleet: FleetMap = {};
-    for (const row of data) {
+    for (const row of data as any[]) {
       const vId = row.vehicle_id;
       if (!vId) continue;
 
-      // Since logs are ordered DESC by recorded_at, the first occurrence is the latest
-      if (!latestFleet[vId]) {
-        latestFleet[vId] = {
-          vehicle_id: vId,
-          lat: Number(row.lat),
-          lng: Number(row.lng),
-          speed: Number(row.speed) || 0,
-          heading: Number(row.heading) || 0,
-          timestamp: new Date(row.recorded_at).getTime(),
-        };
-      }
+      const parsedTime = row.recorded_at ? new Date(row.recorded_at).getTime() : 0;
+      latestFleet[vId] = {
+        vehicle_id: vId,
+        lat: Number(row.lat),
+        lng: Number(row.lng),
+        speed: Number(row.speed) || 0,
+        heading: Number(row.heading) || 0,
+        timestamp: Number.isFinite(parsedTime) ? parsedTime : 0,
+        ...(typeof row.gps_fix === 'boolean' ? { gps_fix: row.gps_fix } : {}),
+        ...(typeof row.satellites === 'number' ? { satellites: row.satellites } : {}),
+        ...(row.movement ? { movement: row.movement } : {}),
+      };
     }
 
     return latestFleet;

@@ -10,7 +10,6 @@ describe('useDailyMetrics', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(historicalTelemetryService, 'fetch7DayVehicleMetrics').mockResolvedValue([]);
-    vi.spyOn(historicalTelemetryService, 'fetchTodayHourlyDistanceMap').mockResolvedValue({});
   });
 
   afterEach(() => {
@@ -309,13 +308,23 @@ describe('useDailyMetrics', () => {
     expect(result.current.hourlyDistanceMap).toEqual({});
   });
 
-  it('fetches and populates past7DayRecords and hourlyDistanceMap when Supabase is configured', async () => {
+  it('fetches and populates past7DayRecords and hourlyDistanceMap from daily_vehicle_metrics when Supabase is configured', async () => {
     vi.spyOn(supabaseClientModule, 'isSupabaseConfigured').mockReturnValue(true);
 
     const mockFrom = vi.fn().mockReturnValue({
       select: vi.fn().mockReturnValue({
         eq: vi.fn().mockResolvedValue({
-          data: [],
+          data: [
+            {
+              vehicle_id: 'shuttle-01',
+              date: '2026-11-01',
+              total_distance_km: 7.5,
+              max_speed_kmh: 40,
+              avg_speed_kmh: 22,
+              active_minutes: 30,
+              hourly_distance_km: { '8': 3.5, '9': 4.0 },
+            },
+          ],
           error: null,
         }),
       }),
@@ -328,12 +337,8 @@ describe('useDailyMetrics', () => {
       { vehicle_id: 'shuttle-01', date: '2026-11-01', total_distance_km: 14.2 },
       { vehicle_id: 'shuttle-02', date: '2026-11-01', total_distance_km: 21.0 },
     ];
-    const mockHourlyData = {
-      'shuttle-01': { 8: 3.5, 9: 4.0 },
-    };
 
     vi.spyOn(historicalTelemetryService, 'fetch7DayVehicleMetrics').mockResolvedValue(mock7DayData);
-    vi.spyOn(historicalTelemetryService, 'fetchTodayHourlyDistanceMap').mockResolvedValue(mockHourlyData);
 
     const { result } = renderHook(() => useDailyMetrics({}));
 
@@ -342,7 +347,32 @@ describe('useDailyMetrics', () => {
     });
 
     expect(result.current.past7DayRecords).toEqual(mock7DayData);
-    expect(result.current.hourlyDistanceMap).toEqual(mockHourlyData);
+    expect(result.current.hourlyDistanceMap).toEqual({
+      'shuttle-01': { 8: 3.5, 9: 4.0 },
+    });
+  });
+
+  it('uses authoritative daily_distance_km and hourly_distance_km from SSE relay when available', () => {
+    const { result, rerender } = renderHook(({ fleet }) => useDailyMetrics(fleet), {
+      initialProps: { fleet: {} as FleetMap },
+    });
+
+    rerender({
+      fleet: {
+        'CAR001': {
+          vehicle_id: 'CAR001',
+          lat: 18.79,
+          lng: 98.95,
+          speed: 45,
+          timestamp: Date.now(),
+          daily_distance_km: 12.45,
+          hourly_distance_km: { 10: 5.25 },
+        },
+      },
+    });
+
+    expect(result.current.dailyMetrics['CAR001']?.total_distance_km).toBe(12.45);
+    expect(result.current.hourlyDistanceMap['CAR001']).toEqual({ 10: 5.25 });
   });
 
   it('accumulates live telemetry movement into hourlyDistanceMap for the current Bangkok hour', () => {

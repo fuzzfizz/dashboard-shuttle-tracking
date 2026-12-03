@@ -296,7 +296,7 @@ describe('App Integration', () => {
     expect(screen.getAllByText('shuttle-cm-01').length).toBeGreaterThan(0);
     expect(screen.getByText('35.5')).toBeInTheDocument();
     expect(screen.getByText(/18.25/)).toBeInTheDocument();
-    expect(screen.getByText('Moving')).toBeInTheDocument();
+    expect(screen.getAllByText('รถกำลังเคลื่อนที่').length).toBeGreaterThan(0);
 
     // Confirms no broker technical jargon is shown
     expect(screen.queryByText(/Broker:/i)).toBeNull();
@@ -311,41 +311,11 @@ describe('App Integration', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
-  it('renders "Dashboard" and "History" navigation tabs in the header', () => {
+  it('does not render History navigation tab when history replay is removed', () => {
     render(<App />);
-    const nav = screen.getByRole('navigation', { name: 'Main Navigation' });
-    expect(within(nav).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'History' })).toBeInTheDocument();
-  });
-
-  it('switches view to historical replay when "History" is clicked, and back to live view when "Dashboard" is clicked', () => {
-    render(<App />);
-
-    // Initially in live view (Dashboard tab)
+    expect(screen.queryByRole('button', { name: 'History' })).toBeNull();
     expect(screen.getByText('Live Map')).toBeInTheDocument();
     expect(screen.getByText('Daily Distance')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/select date/i)).toBeNull();
-
-    // Click "History" tab
-    const historyTab = screen.getByRole('button', { name: 'History' });
-    fireEvent.click(historyTab);
-
-    // Live view replaced by historical replay view
-    expect(screen.queryByText('Live Map')).toBeNull();
-    expect(screen.queryByText('Daily Distance')).toBeNull();
-    expect(screen.getByLabelText(/select date/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/select vehicle/i)).toBeInTheDocument();
-    expect(screen.getByRole('slider')).toBeInTheDocument();
-
-    // Click "Dashboard" tab to return
-    const mainNav = screen.getByRole('navigation', { name: /main navigation/i });
-    const dashboardTab = within(mainNav).getByRole('button', { name: 'Dashboard' });
-    fireEvent.click(dashboardTab);
-
-    // Live view elements restored
-    expect(screen.getByText('Live Map')).toBeInTheDocument();
-    expect(screen.getByText('Daily Distance')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/select date/i)).toBeNull();
   });
 
   it('renders route test button and records breadcrumbs without triggering route API on telemetry ticks (strict zero-loop compliance)', () => {

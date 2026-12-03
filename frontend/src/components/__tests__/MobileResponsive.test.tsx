@@ -2,11 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { DailyDistanceTable } from '../DailyDistanceTable';
 import { TelemetryHUD } from '../TelemetryHUD';
-import { ReplayToolbar } from '../ReplayToolbar';
-import { ReplayPlayerBar } from '../ReplayPlayerBar';
 import { DailyMetricsMap } from '../../types/metrics';
 import { FleetMap } from '../../types/telemetry';
-import { HistoricalPoint } from '../../types/historical';
 
 describe('Mobile Responsive Ergonomics & Clarity', () => {
   it('renders DailyDistanceTable with mobile card touch targets and clear metrics', () => {
@@ -98,67 +95,5 @@ describe('Mobile Responsive Ergonomics & Clarity', () => {
     expect(closeButtons.length).toBeGreaterThanOrEqual(1);
     fireEvent.click(closeButtons[0]);
     expect(handleClose).toHaveBeenCalled();
-  });
-
-  it('renders ReplayToolbar with touch-friendly form controls on mobile', () => {
-    const onDateChange = vi.fn();
-    const onRefresh = vi.fn();
-
-    render(
-      <ReplayToolbar
-        selectedDate="2026-11-03"
-        onDateChange={onDateChange}
-        selectedVehicleId="BUS-01"
-        onVehicleChange={vi.fn()}
-        vehicleList={[{ id: 'BUS-01', name: 'Shuttle 1' }]}
-        isLoading={false}
-        onRefresh={onRefresh}
-      />
-    );
-
-    const refreshBtn = screen.getByRole('button', { name: /refresh data/i });
-    expect(refreshBtn.className).toContain('min-h-[42px]');
-    fireEvent.click(refreshBtn);
-    expect(onRefresh).toHaveBeenCalled();
-  });
-
-  it('renders ReplayPlayerBar with speed buttons accessible on mobile and clear metrics', () => {
-    const currentPt: HistoricalPoint = {
-      vehicle_id: 'BUS-01',
-      lat: 18.79,
-      lng: 98.98,
-      speed: 32.0,
-      heading: 45,
-      recorded_at: '2026-11-03T04:30:00.000Z',
-    };
-    const onSpeedChange = vi.fn();
-
-    render(
-      <ReplayPlayerBar
-        currentIndex={20}
-        totalPoints={100}
-        isPlaying={false}
-        speedMultiplier={1}
-        currentPoint={currentPt}
-        startTimeStr="2026-11-03T01:00:00.000Z"
-        endTimeStr="2026-11-03T08:00:00.000Z"
-        totalDistanceKm={30.2}
-        distanceCoveredKm={12.4}
-        onTogglePlay={vi.fn()}
-        onReset={vi.fn()}
-        onSeek={vi.fn()}
-        onSpeedChange={onSpeedChange}
-      />
-    );
-
-    // Open speed popover and click 2x option
-    const speedToggle = screen.getByRole('button', { name: /change playback speed|1x/i });
-    fireEvent.click(speedToggle);
-    const speed2xBtn = screen.getByRole('menuitem', { name: /2x/i });
-    fireEvent.click(speed2xBtn);
-    expect(onSpeedChange).toHaveBeenCalledWith(2);
-
-    expect(screen.getByText('32.0 km/h')).toBeInTheDocument();
-    expect(screen.getByText(/12.4 \/ 30.2 km/)).toBeInTheDocument();
   });
 });

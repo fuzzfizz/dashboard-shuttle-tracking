@@ -1,5 +1,7 @@
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
 
+export type VehicleMovementStatus = 'MOVING' | 'NO_GPS' | 'UNKNOWN' | 'IDLE' | 'PARKED' | string;
+
 export interface TelemetryPayload {
   vehicle_id: string;
   lat: number;
@@ -7,6 +9,13 @@ export interface TelemetryPayload {
   speed: number;
   heading?: number;
   timestamp: number;
+  gps_fix?: boolean;
+  satellites?: number;
+  movement?: VehicleMovementStatus;
+  altitude?: number;
+  ignition?: boolean;
+  daily_distance_km?: number;
+  hourly_distance_km?: Record<number, number>;
 }
 
 export type FleetMap = Record<string, TelemetryPayload>;

@@ -87,7 +87,8 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
         .then((latestFleet) => {
           if (!isMounted || !latestFleet || typeof latestFleet !== 'object') return;
           for (const raw of Object.values(latestFleet)) {
-            const parsed = parseTelemetryPayload(raw as any);
+            const serialized = typeof raw === 'string' ? raw : JSON.stringify(raw);
+            const parsed = parseTelemetryPayload(serialized);
             if (parsed) {
               handleIncomingTelemetry(parsed);
             }
@@ -101,7 +102,13 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
       if (!isMounted) return;
       if (remoteFleet && Object.keys(remoteFleet).length > 0) {
         setVehicles((prev) => {
-          const merged = { ...remoteFleet, ...prev };
+          const merged: FleetMap = { ...prev };
+          for (const [id, remote] of Object.entries(remoteFleet)) {
+            const local = merged[id];
+            if (!local || (remote.timestamp || 0) >= (local.timestamp || 0)) {
+              merged[id] = remote;
+            }
+          }
           saveLastKnownVehicles(merged);
           return merged;
         });

@@ -23,7 +23,7 @@ describe('TelemetryHUD', () => {
     expect(screen.getByText('shuttle-01')).toBeInTheDocument();
     expect(screen.getByText('32.4')).toBeInTheDocument();
     expect(screen.getByText(/km\/h/i)).toBeInTheDocument();
-    expect(screen.getByText('Moving')).toBeInTheDocument();
+    expect(screen.getByText('รถกำลังเคลื่อนที่')).toBeInTheDocument();
     // Heading is removed for passenger clarity
     expect(screen.queryByText('90°')).toBeNull();
     expect(screen.queryByText('Signal Lost')).toBeNull();
@@ -47,7 +47,21 @@ describe('TelemetryHUD', () => {
     };
     render(<TelemetryHUD telemetry={telemetry} status="connected" lastSeen={pastTime} />);
     expect(screen.getByText(/5s ago/i)).toBeInTheDocument();
-    expect(screen.getByText('Parked')).toBeInTheDocument();
+    expect(screen.getByText('ไม่สามารถระบุสถานะรถ')).toBeInTheDocument();
+  });
+
+  it('displays NO_GPS status label when gps_fix is false or movement is NO_GPS', () => {
+    const telemetry = {
+      vehicle_id: 'CAR001',
+      lat: 18.79,
+      lng: 98.95,
+      speed: 0,
+      gps_fix: false,
+      movement: 'NO_GPS',
+      timestamp: Date.now(),
+    };
+    render(<TelemetryHUD telemetry={telemetry} status="connected" lastSeen={Date.now()} isOnline={true} />);
+    expect(screen.getByText('ไม่สามารถระบุพิกัด GPS')).toBeInTheDocument();
   });
 
   it('formats hours and days cleanly for offline vehicles', () => {

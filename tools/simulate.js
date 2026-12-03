@@ -64,16 +64,19 @@ client.on('connect', () => {
 
       const payload = {
         vehicle_id: v.id,
-        lat: parseFloat(v.lat.toFixed(6)),
-        lng: parseFloat(v.lng.toFixed(6)),
+        latitude: parseFloat(v.lat.toFixed(6)),
+        longitude: parseFloat(v.lng.toFixed(6)),
         speed: parseFloat(v.speed.toFixed(1)),
         heading: parseFloat(v.heading.toFixed(1)),
-        timestamp: Date.now(),
+        satellites: 11,
+        gps_fix: true,
+        movement: v.speed >= 1.5 ? 'MOVING' : 'UNKNOWN',
+        timestamp: new Date().toISOString(),
       };
 
       const topic = BASE_TOPIC.includes('v1') ? `${BASE_TOPIC}/${v.id}/telemetry` : `${BASE_TOPIC}/${v.id}`;
       client.publish(topic, JSON.stringify(payload), { qos: 0 });
-      console.log(`[${new Date().toLocaleTimeString()}] ${v.id}: ${payload.lat}, ${payload.lng} | ${payload.speed} km/h`);
+      console.log(`[${new Date().toLocaleTimeString()}] ${v.id}: ${payload.latitude}, ${payload.longitude} | ${payload.speed} km/h`);
     });
   }, 1500);
 });
