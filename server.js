@@ -111,7 +111,7 @@ const server = http.createServer((req, res) => {
     const snapshot = typeof worker.getFleetSnapshot === 'function' ? worker.getFleetSnapshot() : {};
     if (snapshot && Object.keys(snapshot).length > 0) {
       for (const vehicle of Object.values(snapshot)) {
-        res.write(`data: ${JSON.stringify(vehicle)}\n\n`);
+        res.write(`data: ${JSON.stringify({ ...vehicle, is_snapshot: true })}\n\n`);
       }
     }
 

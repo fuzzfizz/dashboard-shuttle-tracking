@@ -49,23 +49,46 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [now, setNow] = useState<number>(Date.now());
 
-  // Ingestion handler shared between MQTT and SSE
-  const handleIncomingTelemetry = (parsed: TelemetryPayload | null) => {
+  // Ingestion handler shared between MQTT, SSE, and initial relay snapshots
+  const handleIncomingTelemetry = (
+    parsed: TelemetryPayload | null,
+    opts?: { isSnapshot?: boolean }
+  ) => {
     if (!parsed) return;
-    const timestamp = Date.now();
-    setNow(timestamp);
+    const isSnapshot = Boolean(opts?.isSnapshot || parsed.is_snapshot);
+    const currentNow = Date.now();
+    const packetLastSeen = isSnapshot ? (parsed.timestamp || 0) : currentNow;
+
+    setNow(currentNow);
     setVehicles((prev) => {
+      const existing = prev[parsed.vehicle_id];
+      if (isSnapshot && existing && (existing.timestamp || 0) > (parsed.timestamp || 0)) {
+        return prev;
+      }
+      const cleanPayload = parsed.is_snapshot
+        ? (() => {
+            const { is_snapshot: _omit, ...rest } = parsed;
+            return rest;
+          })()
+        : parsed;
       const updated = {
         ...prev,
-        [parsed.vehicle_id]: parsed,
+        [parsed.vehicle_id]: cleanPayload,
       };
       saveLastKnownVehicles(updated);
       return updated;
     });
-    setLastSeenMap((prev) => ({
-      ...prev,
-      [parsed.vehicle_id]: timestamp,
-    }));
+    setLastSeenMap((prev) => {
+      const prevSeen = prev[parsed.vehicle_id] || 0;
+      const nextSeen = isSnapshot ? Math.max(prevSeen, packetLastSeen) : packetLastSeen;
+      if (prevSeen === nextSeen && prev[parsed.vehicle_id] !== undefined) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [parsed.vehicle_id]: nextSeen,
+      };
+    });
   };
 
   // Clock tick
@@ -90,7 +113,7 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
             const serialized = typeof raw === 'string' ? raw : JSON.stringify(raw);
             const parsed = parseTelemetryPayload(serialized);
             if (parsed) {
-              handleIncomingTelemetry(parsed);
+              handleIncomingTelemetry(parsed, { isSnapshot: true });
             }
           }
         })
@@ -201,10 +224,10 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
       });
     });
 
-    client.on('message', (msgTopic, message) => {
+    client.on('message', (msgTopic, message, packet: any) => {
       const parsed = parseTelemetryPayload(message.toString(), msgTopic);
       if (parsed) {
-        handleIncomingTelemetry(parsed);
+        handleIncomingTelemetry(parsed, { isSnapshot: Boolean(packet?.retain) });
       }
     });
 

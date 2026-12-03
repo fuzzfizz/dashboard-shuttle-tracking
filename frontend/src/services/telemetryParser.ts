@@ -120,6 +120,7 @@ export function parseTelemetryPayload(raw: string, topic?: string): TelemetryPay
         payload.daily_distance_km = data.daily_distance_km;
       }
       if (hourlyMap) payload.hourly_distance_km = hourlyMap;
+      if (data.is_snapshot === true) payload.is_snapshot = true;
 
       return payload;
     }

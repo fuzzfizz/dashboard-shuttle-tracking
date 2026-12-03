@@ -292,4 +292,53 @@ describe('useShuttleTelemetry', () => {
     expect(result.current.vehicles['fallback-bus']).toBeDefined();
     expect(result.current.vehicles['fallback-bus'].speed).toBe(28);
   });
+
+  it('preserves historical timestamp in lastSeenMap for SSE snapshots and /api/telemetry/latest instead of setting Date.now()', async () => {
+    MockEventSource.instances = [];
+    const oldTimestamp = Date.now() - 30 * 60 * 1000; // 30 minutes ago
+
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        'CAR001': {
+          vehicle_id: 'CAR001',
+          latitude: 18.79,
+          longitude: 98.95,
+          speed: 0,
+          movement: 'UNKNOWN',
+          timestamp: oldTimestamp,
+        },
+      }),
+    }) as any;
+
+    const { result } = renderHook(() =>
+      useShuttleTelemetry({ mode: 'sse', streamUrl: '/api/telemetry/stream' })
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current.lastSeenMap['CAR001']).toBe(oldTimestamp);
+
+    const es = MockEventSource.instances[0];
+    act(() => {
+      es.onmessage?.({
+        data: JSON.stringify({
+          vehicle_id: 'CAR002',
+          lat: 18.79,
+          lng: 98.95,
+          speed: 0,
+          movement: 'UNKNOWN',
+          timestamp: oldTimestamp,
+          is_snapshot: true,
+        }),
+      });
+    });
+
+    expect(result.current.lastSeenMap['CAR002']).toBe(oldTimestamp);
+    globalThis.fetch = originalFetch;
+  });
 });

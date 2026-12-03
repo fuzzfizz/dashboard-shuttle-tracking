@@ -466,8 +466,9 @@ export function startWorker(options = {}) {
       });
   }
 
-  async function handleIncomingMessage(topicReceived, message) {
+  async function handleIncomingMessage(topicReceived, message, packet) {
     try {
+      const isRetained = Boolean(packet?.retain);
       totalPacketsReceived++;
       const data = JSON.parse(message.toString());
       let vehicle_id = data.vehicle_id;
@@ -609,7 +610,7 @@ export function startWorker(options = {}) {
         hourly_distance_km: liveHourlyKm,
       };
       latestTelemetryMap.set(vehicle_id, currentPayload);
-      emitter.emit('telemetry', currentPayload);
+      emitter.emit('telemetry', isRetained ? { ...currentPayload, is_snapshot: true } : currentPayload);
       if (typeof options.onTelemetry === 'function') {
         try {
           options.onTelemetry(currentPayload);

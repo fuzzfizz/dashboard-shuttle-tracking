@@ -16,6 +16,7 @@ export interface TelemetryPayload {
   ignition?: boolean;
   daily_distance_km?: number;
   hourly_distance_km?: Record<number, number>;
+  is_snapshot?: boolean;
 }
 
 export type FleetMap = Record<string, TelemetryPayload>;
