@@ -20,7 +20,7 @@ dependencies.deregister();
 const midnight = Date.parse('2026-12-18T17:00:00Z');
 const vehicleId = 'test-shuttle';
 
-function startFixture(t) {
+function startFixture(t, brokerUrl = 'mqtt://localhost:1883') {
   let wallClock = midnight + 1000;
   t.mock.method(Date, 'now', () => wallClock);
   const broker = new EventEmitter();
@@ -56,7 +56,7 @@ function startFixture(t) {
     },
   };
 
-  const worker = startWorker({ broker: 'mqtt://localhost:1883', supabaseUrl: 'http://localhost:54321', supabaseKey: 'fixture' });
+  const worker = startWorker({ broker: brokerUrl, supabaseUrl: 'http://localhost:54321', supabaseKey: 'fixture' });
   let shutdown;
   const stop = () => shutdown ??= worker.shutdown();
   t.after(stop);
@@ -69,10 +69,26 @@ function startFixture(t) {
     snapshot: () => worker.getFleetSnapshot()[vehicleId],
     metrics,
     failedDates,
+    connected: () => {
+      broker.emit('connect');
+      return worker.getStats().status === 'connected';
+    },
     advance: (milliseconds) => { wallClock += milliseconds; },
     stop,
     setDatabaseDown: (value) => { databaseDown = value; },
   };
+}
+
+test('subscribes to the explicitly configured campus broker on MQTT port 1883', (t) => {
+  const fixture = startFixture(t, 'mqtt://iot.pharmacy.cmu.ac.th:1883');
+  assert.equal(fixture.connected(), true);
+});
+
+for (const broker of ['mqtt://other-broker.example:1883', 'mqtt://iot.pharmacy.cmu.ac.th:8883']) {
+  test(`rejects plain MQTT on ${broker}`, (t) => {
+    const fixture = startFixture(t, broker);
+    assert.equal(fixture.connected(), false);
+  });
 }
 
 test('an older GPS packet cannot move the marker back or increase distance', async (t) => {

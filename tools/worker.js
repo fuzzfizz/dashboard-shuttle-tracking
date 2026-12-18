@@ -140,12 +140,15 @@ export function startWorker(options = {}) {
       const url = new URL(brokerUrl);
       const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
       const isTls = ['mqtts:', 'wss:'].includes(url.protocol);
-      if (!isTls && !(isLocal && ['mqtt:', 'ws:'].includes(url.protocol))) {
+      const isCampusMqtt = url.protocol === 'mqtt:' && url.hostname === 'iot.pharmacy.cmu.ac.th' &&
+        (url.port === '1883' || url.port === '');
+      if (!isTls && !isCampusMqtt && !(isLocal && ['mqtt:', 'ws:'].includes(url.protocol))) {
         throw new Error('MQTT_BROKER must use mqtts:// or wss:// for a remote broker');
       }
       if (url.username || url.password) {
         throw new Error('Set MQTT credentials using MQTT_USERNAME and MQTT_PASSWORD');
       }
+      if (isCampusMqtt) console.warn('[Worker] Using the temporary campus MQTT connection without TLS.');
       client = mqtt.connect(brokerUrl, {
         clientId: persistentClientId || `shuttle_ingest_worker_${Math.random().toString(16).slice(2, 8)}`,
         clean: !persistentClientId,

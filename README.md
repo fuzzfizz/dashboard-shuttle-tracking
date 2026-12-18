@@ -31,10 +31,10 @@ The Blueprint uses the Free plan for testing. Use an always-on service for produ
 | `SUPABASE_URL` | Supabase Project URL | Supabase Console > Project Settings > API |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Service Role Secret Key (for Worker writes) | Supabase Console > Project Settings > API |
 | `VITE_SUPABASE_ANON_KEY` | Supabase Anon Public Key (for Frontend reads) | Supabase Console > Project Settings > API |
-| `MQTT_BROKER` | Private broker URL using `mqtts://` or `wss://` | MQTT provider |
+| `MQTT_BROKER` | Private broker URL. The campus deployment can temporarily use `mqtt://iot.pharmacy.cmu.ac.th:1883`. | MQTT provider |
 | `MQTT_USERNAME`, `MQTT_PASSWORD` | Dedicated subscriber credentials | MQTT provider |
 
-The local default broker is `mqtt://localhost:1883`. Remote connections verify the broker certificate. Set `MQTT_CA_CERT` to the CA PEM if the broker uses a private CA. Set `MQTT_CLIENT_ID` to a unique, stable worker identity to request a persistent MQTT session. A persistent subscriber session can queue eligible QoS 1 messages at the broker. The vehicle still needs its own offline storage to recover points captured while its connection is down.
+The local default broker is `mqtt://localhost:1883`. The campus endpoint is a temporary exception while its TLS certificate is renewed. Other remote brokers require TLS and certificate verification. Set `MQTT_CA_CERT` to the CA PEM if the broker uses a private CA. Set `MQTT_CLIENT_ID` to a unique, stable worker identity to request a persistent MQTT session. A persistent subscriber session can queue eligible QoS 1 messages at the broker. The vehicle still needs its own offline storage to recover points captured while its connection is down.
 
 `/health` checks that the web server is responding. `/ready` returns 503 until MQTT subscription and database checks are healthy. `/api/status` includes the last live GPS timestamp, last successful database write, and last database error.
 
