@@ -316,6 +316,7 @@ describe('FleetDistanceAnalyticsCard', () => {
           dailyMetrics={mockDailyMetrics}
           vehicles={mockVehicles}
           lastSeenMap={{}}
+          now={Date.parse('2026-11-05T12:00:00+07:00')}
         />
       );
 
@@ -329,6 +330,7 @@ describe('FleetDistanceAnalyticsCard', () => {
       await waitFor(() => {
         expect(screen.getByText(/Fleet Avg \(115\.0 km\)/i)).toBeInTheDocument();
       });
+      expect(screen.getByText(/มีบันทึก 2 จาก \d+ วัน จากรถอย่างน้อยหนึ่งคัน/)).toBeInTheDocument();
     });
 
     it('uses past7DayRecords for week cache without making an external fetch', () => {

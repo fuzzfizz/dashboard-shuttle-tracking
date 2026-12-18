@@ -13,14 +13,12 @@ const isLocalhost =
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
 const DEFAULT_BROKER =
-  import.meta.env.VITE_MQTT_BROKER_URL ||
   (typeof window !== 'undefined' && (!isLocalhost || window.location.protocol === 'https:')
     ? '/api/telemetry/stream'
     : 'ws://localhost:8083/mqtt');
 const DEFAULT_TOPIC = import.meta.env.VITE_MQTT_TOPIC || 'VehicleTracking/Vehicle/+';
-const DEFAULT_USERNAME = import.meta.env.VITE_MQTT_USERNAME;
-const DEFAULT_PASSWORD = import.meta.env.VITE_MQTT_PASSWORD;
 const DEFAULT_STREAM_URL = import.meta.env.VITE_TELEMETRY_STREAM_URL || '/api/telemetry/stream';
+const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 const isHttpOrRelativeUrl = (url: string) =>
   url.startsWith('http://') ||
@@ -31,8 +29,7 @@ const isHttpOrRelativeUrl = (url: string) =>
 export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
   const brokerUrl = options.brokerUrl || DEFAULT_BROKER;
   const topic = options.topic || DEFAULT_TOPIC;
-  const username = options.username || DEFAULT_USERNAME;
-  const password = options.password || DEFAULT_PASSWORD;
+  const { username, password } = options;
   const streamUrl = options.streamUrl || (isHttpOrRelativeUrl(brokerUrl) ? brokerUrl : DEFAULT_STREAM_URL);
 
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
@@ -42,7 +39,9 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
     const initial = loadLastKnownVehicles();
     const map: Record<string, number> = {};
     for (const [id, v] of Object.entries(initial)) {
-      map[id] = v.timestamp || 0;
+      if (v.timestamp > 0 && v.timestamp <= Date.now() + MAX_CLOCK_SKEW_MS) {
+        map[id] = Math.min(v.timestamp, Date.now());
+      }
     }
     return map;
   });
@@ -57,13 +56,16 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
     if (!parsed) return;
     const isSnapshot = Boolean(opts?.isSnapshot || parsed.is_snapshot);
     const currentNow = Date.now();
-    const packetLastSeen = isSnapshot ? (parsed.timestamp || 0) : currentNow;
+    if (!(parsed.timestamp > 0 && parsed.timestamp <= currentNow + MAX_CLOCK_SKEW_MS)) return;
+    const packetLastSeen = Math.min(parsed.timestamp, currentNow);
 
     setNow(currentNow);
     setVehicles((prev) => {
       const existing = prev[parsed.vehicle_id];
-      if (isSnapshot && existing && (existing.timestamp || 0) > (parsed.timestamp || 0)) {
-        return prev;
+      if (existing && existing.timestamp <= currentNow + MAX_CLOCK_SKEW_MS) {
+        const retainsMetrics = existing.daily_distance_km !== undefined && parsed.daily_distance_km === undefined;
+        if (existing.timestamp > parsed.timestamp ||
+            (existing.timestamp === parsed.timestamp && (!isSnapshot || retainsMetrics))) return prev;
       }
       const cleanPayload = parsed.is_snapshot
         ? (() => {
@@ -80,7 +82,7 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
     });
     setLastSeenMap((prev) => {
       const prevSeen = prev[parsed.vehicle_id] || 0;
-      const nextSeen = isSnapshot ? Math.max(prevSeen, packetLastSeen) : packetLastSeen;
+      const nextSeen = Math.max(prevSeen, packetLastSeen);
       if (prevSeen === nextSeen && prev[parsed.vehicle_id] !== undefined) {
         return prev;
       }
@@ -105,7 +107,10 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
 
     // 1. Fetch latest telemetry snapshot from backend relay if available
     if (typeof fetch !== 'undefined') {
-      fetch('/api/telemetry/latest')
+      const snapshotUrl = streamUrl.endsWith('/stream')
+        ? `${streamUrl.slice(0, -'/stream'.length)}/latest`
+        : '/api/telemetry/latest';
+      fetch(snapshotUrl)
         .then((res) => (res.ok ? res.json() : null))
         .then((latestFleet) => {
           if (!isMounted || !latestFleet || typeof latestFleet !== 'object') return;
@@ -122,34 +127,15 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
 
     // 2. Fetch last known telemetry from Supabase
     fetchLastKnownTelemetry().then((remoteFleet) => {
-      if (!isMounted) return;
-      if (remoteFleet && Object.keys(remoteFleet).length > 0) {
-        setVehicles((prev) => {
-          const merged: FleetMap = { ...prev };
-          for (const [id, remote] of Object.entries(remoteFleet)) {
-            const local = merged[id];
-            if (!local || (remote.timestamp || 0) >= (local.timestamp || 0)) {
-              merged[id] = remote;
-            }
-          }
-          saveLastKnownVehicles(merged);
-          return merged;
-        });
-        setLastSeenMap((prev) => {
-          const next = { ...prev };
-          for (const [id, v] of Object.entries(remoteFleet)) {
-            if (!next[id] || v.timestamp > next[id]) {
-              next[id] = v.timestamp;
-            }
-          }
-          return next;
-        });
+      if (!isMounted || !remoteFleet) return;
+      for (const telemetry of Object.values(remoteFleet)) {
+        handleIncomingTelemetry(telemetry, { isSnapshot: true });
       }
     });
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [streamUrl]);
 
   // Real-time connection: SSE or MQTT
   const shouldUseSse =
@@ -256,12 +242,11 @@ export function useShuttleTelemetry(options: UseShuttleTelemetryOptions = {}) {
     return () => {
       client.end(true);
     };
-  }, [brokerUrl, topic, streamUrl, shouldUseSse, useSseFallback]);
+  }, [brokerUrl, topic, streamUrl, shouldUseSse, useSseFallback, username, password]);
 
   // Backward compatibility helper
   const selectedVehicle = selectedVehicleId ? vehicles[selectedVehicleId] || null : null;
-  const fallbackVehicle = Object.values(vehicles)[0] || null;
-  const telemetry: TelemetryPayload | null = selectedVehicle || fallbackVehicle;
+  const telemetry = selectedVehicle ?? Object.values(vehicles).shift() ?? null;
   const lastSeen: number | null = telemetry ? lastSeenMap[telemetry.vehicle_id] || null : null;
 
   return {

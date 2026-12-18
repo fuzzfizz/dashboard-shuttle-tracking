@@ -6,9 +6,10 @@ import { getVehicleDisplayName } from '../../services/vehicleRegistryService';
 
 export interface VehicleComparisonChartProps {
   items: VehicleComparisonItem[];
-  avgDistanceKm: number;
+  avgDistanceKm: number | null;
   selectedVehicleId?: string;
   vehicleLabels?: VehicleLabelMap;
+  pending?: boolean;
 }
 
 export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
@@ -16,7 +17,16 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
   avgDistanceKm,
   selectedVehicleId,
   vehicleLabels,
+  pending,
 }) => {
+  if (pending) {
+    return (
+      <div>
+        <p className="px-1 text-xs font-medium text-slate-500 dark:text-slate-400">Distance per Vehicle (km)</p>
+        <p className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">กำลังโหลดข้อมูลย้อนหลัง</p>
+      </div>
+    );
+  }
   if (items.length === 0) {
     return (
       <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs font-sans">
@@ -25,8 +35,8 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
     );
   }
 
-  const maxKm = Math.max(...items.map((i) => i.distanceKm), avgDistanceKm, 1);
-  const avgPercentage = Math.min(100, (avgDistanceKm / maxKm) * 100);
+  const maxKm = Math.max(...items.map((i) => i.distanceKm ?? 0), 1);
+  const avgPercentage = Math.min(100, ((avgDistanceKm ?? 0) / maxKm) * 100);
 
   return (
     <div className="space-y-3.5 py-1">
@@ -36,16 +46,16 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
           <span className="w-3 h-3 rounded bg-emerald-500 inline-block" />
           <span>Distance per Vehicle (km)</span>
         </span>
-        <span className="flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
+        {avgDistanceKm !== null && <span className="flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400" title="เฉลี่ยเฉพาะรถที่มีบันทึกในช่วงที่เลือก">
           <span className="w-3 border-b-2 border-dashed border-amber-500 inline-block" />
           <span>Fleet Avg ({avgDistanceKm.toFixed(1)} km)</span>
-        </span>
+        </span>}
       </div>
 
       {/* Horizontal Bar Chart Container */}
       <div className="relative space-y-3 pt-2">
         {/* Fleet Average Vertical Line Overlay */}
-        {avgDistanceKm > 0 && (
+        {avgDistanceKm !== null && avgDistanceKm > 0 && (
           <div
             style={{ left: `calc(72px + (100% - 150px) * ${avgPercentage / 100})` }}
             className="absolute top-0 bottom-0 z-10 pointer-events-none hidden xs:block border-l-2 border-dashed border-amber-400/80 dark:border-amber-400/60"
@@ -91,19 +101,19 @@ export const VehicleComparisonChart: React.FC<VehicleComparisonChartProps> = ({
 
               {/* Bar Track */}
               <div className="flex-1 bg-slate-100 dark:bg-slate-800 rounded-full h-4 overflow-hidden relative p-0.5">
-                <div
-                  style={{ width: `${Math.max(item.percentageOfMax, 3)}%` }}
+                {item.distanceKm !== null && <div
+                  style={{ width: `${item.percentageOfMax}%` }}
                   className={`h-full rounded-full transition-all duration-500 ${
-                    item.distanceKm >= avgDistanceKm
+                    item.distanceKm >= (avgDistanceKm ?? 0)
                       ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm'
                       : 'bg-gradient-to-r from-slate-400 to-slate-500 dark:from-slate-600 dark:to-slate-500'
                   }`}
-                />
+                />}
               </div>
 
               {/* Value Label */}
               <div className="w-16 sm:w-20 shrink-0 text-right font-mono font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">
-                {item.distanceKm.toFixed(1)} km
+                {item.distanceKm === null ? 'ไม่มีข้อมูล' : `${item.distanceKm.toFixed(1)} km`}
               </div>
             </div>
           );

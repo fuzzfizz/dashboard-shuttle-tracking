@@ -25,7 +25,8 @@ describe('historicalTelemetryService', () => {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
         lte: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: null, error: { message: 'DB Error' } }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: null, error: { message: 'DB Error' } }),
       };
 
       const mockSupabase = {
@@ -63,7 +64,8 @@ describe('historicalTelemetryService', () => {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
         lte: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: mockData, error: null }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: mockData, count: mockData.length, error: null }),
       };
 
       const mockSupabase = {
@@ -77,7 +79,7 @@ describe('historicalTelemetryService', () => {
       const result = await fetch7DayVehicleMetrics(refDate);
 
       expect(mockSupabase.from).toHaveBeenCalledWith('daily_vehicle_metrics');
-      expect(mockQueryBuilder.select).toHaveBeenCalledWith('vehicle_id, date, total_distance_km');
+      expect(mockQueryBuilder.select).toHaveBeenCalledWith('vehicle_id, date, total_distance_km', { count: 'exact' });
       // 7-day range ending on 2026-11-06 starts on 2026-10-31
       expect(mockQueryBuilder.gte).toHaveBeenCalledWith('date', '2026-10-31');
       expect(mockQueryBuilder.lte).toHaveBeenCalledWith('date', '2026-11-06');
@@ -92,6 +94,24 @@ describe('historicalTelemetryService', () => {
   });
 
   describe('fetchHistoricalMetricsRange', () => {
+    it('continues from the actual row count when Supabase caps a page', async () => {
+      const first = { vehicle_id: 'BUS-01', date: '2026-11-01', total_distance_km: 30.5 };
+      const second = { vehicle_id: 'BUS-02', date: '2026-11-01', total_distance_km: 42.1 };
+      const query = {
+        select: vi.fn().mockReturnThis(),
+        gte: vi.fn().mockReturnThis(),
+        lte: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn()
+          .mockResolvedValueOnce({ data: [first], count: 2, error: null })
+          .mockResolvedValueOnce({ data: [second], count: null, error: null }),
+      };
+      vi.spyOn(supabaseClientModule, 'getSupabaseClient').mockReturnValue({ from: vi.fn().mockReturnValue(query) } as any);
+
+      expect(await fetchHistoricalMetricsRange('2026-11-01', '2026-11-18')).toEqual([first, second]);
+      expect(query.range).toHaveBeenNthCalledWith(2, 1, 500);
+    });
+
     it('returns empty array when Supabase is not configured', async () => {
       vi.spyOn(supabaseClientModule, 'getSupabaseClient').mockReturnValue(null);
 
@@ -120,7 +140,8 @@ describe('historicalTelemetryService', () => {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
         lte: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: mockRows, error: null }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: mockRows, count: mockRows.length, error: null }),
       };
 
       const mockSupabase = {
@@ -132,7 +153,7 @@ describe('historicalTelemetryService', () => {
       const result = await fetchHistoricalMetricsRange('2026-11-01', '2026-11-18');
 
       expect(mockSupabase.from).toHaveBeenCalledWith('daily_vehicle_metrics');
-      expect(mockQueryBuilder.select).toHaveBeenCalledWith('vehicle_id, date, total_distance_km');
+      expect(mockQueryBuilder.select).toHaveBeenCalledWith('vehicle_id, date, total_distance_km', { count: 'exact' });
       expect(mockQueryBuilder.gte).toHaveBeenCalledWith('date', '2026-11-01');
       expect(mockQueryBuilder.lte).toHaveBeenCalledWith('date', '2026-11-18');
       expect(mockQueryBuilder.order).toHaveBeenCalledWith('date', { ascending: true });
@@ -147,7 +168,8 @@ describe('historicalTelemetryService', () => {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
         lte: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: null, error: { message: 'Database error' } }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: null, error: { message: 'Database error' } }),
       };
 
       const mockSupabase = {
@@ -180,7 +202,8 @@ describe('historicalTelemetryService', () => {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
         lte: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [], error: null }),
       };
       const mockSupabase = {
         from: vi.fn().mockReturnValue(mockQueryBuilder),
@@ -200,7 +223,8 @@ describe('historicalTelemetryService', () => {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
         lte: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [], error: null }),
       };
       const mockSupabase = {
         from: vi.fn().mockReturnValue(mockQueryBuilder),
@@ -215,12 +239,13 @@ describe('historicalTelemetryService', () => {
       expect(mockQueryBuilder.lte).toHaveBeenCalledWith('date', '2026-11-06');
     });
 
-    it('computes correct 364-days prior date for "year" timeframe', async () => {
+    it('starts the year window on the first day of the oldest displayed month', async () => {
       const mockQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
         lte: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [], error: null }),
       };
       const mockSupabase = {
         from: vi.fn().mockReturnValue(mockQueryBuilder),
@@ -230,8 +255,7 @@ describe('historicalTelemetryService', () => {
       const refDate = new Date('2026-11-06T08:00:00.000Z');
       await fetchTimeframeVehicleMetrics('year', refDate);
 
-      // 2026-11-06 minus 364 days is 2025-11-07
-      expect(mockQueryBuilder.gte).toHaveBeenCalledWith('date', '2025-11-07');
+      expect(mockQueryBuilder.gte).toHaveBeenCalledWith('date', '2025-12-01');
       expect(mockQueryBuilder.lte).toHaveBeenCalledWith('date', '2026-11-06');
     });
 
@@ -240,7 +264,8 @@ describe('historicalTelemetryService', () => {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
         lte: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [], error: null }),
       };
       const mockSupabase = {
         from: vi.fn().mockReturnValue(mockQueryBuilder),

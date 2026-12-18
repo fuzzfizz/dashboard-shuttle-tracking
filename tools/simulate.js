@@ -13,10 +13,10 @@ if (fs.existsSync(toolsEnvPath)) {
   dotenv.config({ path: toolsEnvPath });
 }
 
-const BROKER = process.env.MQTT_BROKER || process.env.VITE_MQTT_BROKER_URL || 'mqtt://iot.pharmacy.cmu.ac.th:1883';
+const BROKER = process.env.MQTT_BROKER || 'mqtt://localhost:1883';
 const BASE_TOPIC = process.env.VITE_MQTT_TOPIC_BASE || process.env.MQTT_TOPIC_BASE || 'VehicleTracking/Vehicle';
-const USERNAME = process.env.MQTT_USERNAME || process.env.VITE_MQTT_USERNAME || 'pharmacy';
-const PASSWORD = process.env.MQTT_PASSWORD || process.env.VITE_MQTT_PASSWORD || 'pharmacy';
+const USERNAME = process.env.MQTT_USERNAME;
+const PASSWORD = process.env.MQTT_PASSWORD;
 
 console.log(`Connecting to ${BROKER}...`);
 const client = mqtt.connect(BROKER, {

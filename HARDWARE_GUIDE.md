@@ -12,8 +12,8 @@
 | :--- | :--- | :--- |
 | **MQTT Broker Host** | `65f2ec1d516f46368f91e15a90eb91a1.s1.eu.hivemq.cloud` | Private Cloud Broker สำหรับระบบ Shuttle Bus |
 | **Port (TLS/SSL)** | `8883` | พอร์ตมาตรฐานที่เข้ารหัส SSL/TLS ปลอดภัยสูง |
-| **Username** | `cmu_phamacy_shuttle` | ชื่อผู้ใช้งาน |
-| **Password** | `cmu_phamacy_shuttle` | รหัสผ่าน |
+| **Username** | `<DEVICE_MQTT_USER>` | บัญชีเฉพาะอุปกรณ์ที่ได้รับสิทธิ์ส่งข้อมูลของรถคันนั้น |
+| **Password** | `<DEVICE_MQTT_PASSWORD>` | รหัสผ่านของบัญชีอุปกรณ์ |
 | **Client ID** | เช่น `esp32_shuttle_01` | ควรตั้งไม่ให้ซ้ำกับอุปกรณ์อื่น |
 | **Keep Alive** | `60` วินาที | ช่วงเวลาส่ง Ping เช็คสถานะเชื่อมต่อ |
 | **Clean Session** | `true` | ไม่ต้องค้าง Session เก่า |
@@ -95,8 +95,11 @@ const char* password = "YOUR_WIFI_PASSWORD";  // เปลี่ยนเป็�
 // 2. ตั้งค่า MQTT Broker (HiveMQ Cloud Private Broker)
 const char* mqtt_server = "65f2ec1d516f46368f91e15a90eb91a1.s1.eu.hivemq.cloud";
 const int mqtt_port = 8883; // MQTTS เข้ารหัส SSL/TLS
-const char* mqtt_user = "cmu_phamacy_shuttle";
-const char* mqtt_pass = "cmu_phamacy_shuttle";
+const char* mqtt_user = "YOUR_DEVICE_MQTT_USER";
+const char* mqtt_pass = "YOUR_DEVICE_MQTT_PASSWORD";
+const char* mqtt_root_ca = R"PEM(-----BEGIN CERTIFICATE-----
+REPLACE_WITH_THE_BROKER_CA_CERTIFICATE
+-----END CERTIFICATE-----)PEM";
 const char* mqtt_topic = "VehicleTracking/Vehicle/shuttle-01";
 const char* vehicle_id = "shuttle-01";
 
@@ -112,9 +115,9 @@ const unsigned long publishInterval = 1500; // ส่งพิกัดทุก
 // ฟังก์ชันแปลงเวลาจาก GPS เป็น Unix Epoch (มิลลิวินาที)
 int64_t getEpochMillis(TinyGPSDate &d, TinyGPSTime &t) {
   if (!d.isValid() || !t.isValid()) {
-    return (int64_t)millis(); // fallback ถ้ายังจับเวลา GPS ไม่ได้
+    return 0;
   }
-  struct tm tm;
+  struct tm tm = {};
   tm.tm_year = d.year() - 1900;
   tm.tm_mon  = d.month() - 1;
   tm.tm_mday = d.day();
@@ -140,7 +143,10 @@ void setup() {
   Serial.println("\nWiFi เชื่อมต่อสำเร็จ!");
 
   // ตั้งค่า SSL / TLS และ MQTT Server
-  espClient.setInsecure(); // ข้ามการตรวจ Root CA เพื่อเชื่อมต่อ SSL 8883 ได้ทันที
+  setenv("TZ", "UTC0", 1);
+  tzset();
+  configTime(0, 0, "pool.ntp.org"); // ตั้งเวลาระบบก่อนตรวจใบรับรอง TLS
+  espClient.setCACert(mqtt_root_ca);
   client.setServer(mqtt_server, mqtt_port);
   client.setBufferSize(512);
 }
@@ -186,6 +192,7 @@ void loop() {
       float speedKmh = gps.speed.kmph();      // TinyGPS++ แปลงเป็น km/h ให้อัตโนมัติ
       float heading = gps.course.deg();       // ทิศทาง 0-360 องศา
       int64_t timestamp = getEpochMillis(gps.date, gps.time);
+      if (timestamp == 0) return; // รอเวลาที่ใช้งานได้จาก GPS
 
       // สร้าง JSON Payload
       char payload[256];

@@ -19,6 +19,7 @@ import {
   DailyRecordItem,
 } from '../services/analyticsCalculator';
 import { fetchTimeframeVehicleMetrics } from '../services/historicalTelemetryService';
+import { formatDateDisplay, getAnalyticsDateRange, getBangkokDate } from '../services/historicalDateUtils';
 import { VehicleComparisonChart } from './charts/VehicleComparisonChart';
 import { Trend7DayChart } from './charts/Trend7DayChart';
 import { HourlyActivityChart } from './charts/HourlyActivityChart';
@@ -58,39 +59,39 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-  const [recordsCache, setRecordsCache] = useState<Partial<Record<AnalyticsTimeframe, DailyRecordItem[]>>>({});
+  const [recordsCache, setRecordsCache] = useState<Record<string, DailyRecordItem[]>>({});
+  const reportDate = getBangkokDate(now === undefined ? new Date() : new Date(now));
+  const reportReference = useMemo(() => new Date(`${reportDate}T12:00:00+07:00`), [reportDate]);
+  const range = useMemo(() => getAnalyticsDateRange(timeframe, reportReference), [timeframe, reportReference]);
+  const rangeLabel = range.start === range.end ? formatDateDisplay(range.end)
+    : `${formatDateDisplay(range.start)} – ${formatDateDisplay(range.end)}`;
+  const historyKey = `${timeframe}:${reportDate}`;
+  const cachedHistory = recordsCache[historyKey];
+  const loadingHistory = (timeframe === 'month' || timeframe === 'year') && !cachedHistory;
+  const handleTimeframeChange = setTimeframe;
 
-  const handleTimeframeChange = async (newTf: AnalyticsTimeframe) => {
-    setTimeframe(newTf);
-    if (newTf === 'month' && !recordsCache.month) {
-      try {
-        const data = await fetchTimeframeVehicleMetrics('month', now ? new Date(now) : new Date());
-        setRecordsCache((prev) => ({ ...prev, month: data }));
-      } catch (err) {
-        console.warn('Failed to fetch month telemetry metrics:', err);
-      }
-    } else if (newTf === 'year' && !recordsCache.year) {
-      try {
-        const data = await fetchTimeframeVehicleMetrics('year', now ? new Date(now) : new Date());
-        setRecordsCache((prev) => ({ ...prev, year: data }));
-      } catch (err) {
-        console.warn('Failed to fetch year telemetry metrics:', err);
-      }
-    }
-  };
+  useEffect(() => {
+    if (timeframe === 'today' || timeframe === 'week' || cachedHistory) return;
+    let cancelled = false;
+    const saveHistory = (rows: DailyRecordItem[]) => {
+      if (!cancelled) setRecordsCache((prev) => ({ ...prev, [historyKey]: rows }));
+    };
+    fetchTimeframeVehicleMetrics(timeframe, reportReference).then(saveHistory, () => saveHistory([]));
+    return () => { cancelled = true; };
+  }, [timeframe, reportReference, cachedHistory, historyKey]);
 
   const activeRecords = useMemo(() => {
     if (timeframe === 'week') {
-      return recordsCache.week ?? past7DayRecords ?? [];
+      return past7DayRecords ?? [];
     }
     if (timeframe === 'month') {
-      return recordsCache.month ?? [];
+      return cachedHistory ?? [];
     }
     if (timeframe === 'year') {
-      return recordsCache.year ?? [];
+      return cachedHistory ?? [];
     }
     return [];
-  }, [timeframe, recordsCache, past7DayRecords]);
+  }, [timeframe, cachedHistory, past7DayRecords]);
 
   const uniqueVehicleIds = useMemo(() => {
     const ids = new Set<string>();
@@ -114,22 +115,15 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
         dailyMetrics,
         activeRecords,
         vehicles,
-        now ? new Date(now) : undefined
+        reportReference
       ),
-    [timeframe, dailyMetrics, activeRecords, vehicles, now]
+    [timeframe, dailyMetrics, activeRecords, vehicles, reportReference]
   );
 
   const hourlyPoints = useMemo(
     () => computeHourlyActivityData(hourlyDistanceMap ?? {}, selectedVehicleId),
     [hourlyDistanceMap, selectedVehicleId]
   );
-
-  const trendRecords = useMemo(() => {
-    if (timeframe === 'week') {
-      return recordsCache.week ?? past7DayRecords ?? [];
-    }
-    return activeRecords;
-  }, [timeframe, recordsCache, past7DayRecords, activeRecords]);
 
   const trendPoints = useMemo(
     () =>
@@ -138,12 +132,16 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
         : computeTimeframeTrendData(
             timeframe,
             dailyMetrics,
-            trendRecords,
-            now ? new Date(now) : undefined,
+            activeRecords,
+            reportReference,
             selectedVehicleId
           ),
-    [timeframe, dailyMetrics, trendRecords, now, selectedVehicleId]
+    [timeframe, dailyMetrics, activeRecords, reportReference, selectedVehicleId]
   );
+
+  const recordedDays = trendPoints.reduce((sum, point) => sum + (point.recordedDays ?? 0), 0);
+  const elapsedDays = trendPoints.reduce((sum, point) => sum + (point.elapsedDays ?? 0), 0);
+  const recordedHours = hourlyPoints.filter((point) => point.distanceKm !== null).length;
 
   const comparisonLabel = useMemo(() => {
     switch (timeframe) {
@@ -373,6 +371,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                 avgDistanceKm={comparisonData.avgDistanceKm}
                 selectedVehicleId={selectedVehicleId}
                 vehicleLabels={vehicleLabels}
+                pending={loadingHistory}
               />
             </div>
 
@@ -387,6 +386,12 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                   {trendLabel}
                 </span>
               </div>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {loadingHistory ? null : timeframe === 'today'
+                  ? `วันนี้มีบันทึกรายชั่วโมง ${recordedHours} ชั่วโมง (เวลาไทย)`
+                  : `มีบันทึก ${recordedDays} จาก ${elapsedDays} วัน${selectedVehicleId === 'all' ? ' จากรถอย่างน้อยหนึ่งคัน' : ''} (เวลาไทย)`}
+                <span className="block">{rangeLabel}{timeframe === 'today' ? ' · ยอดระหว่างวัน' : ''}</span>
+              </p>
               {timeframe === 'today' ? (
                 <HourlyActivityChart
                   hours={hourlyPoints}
@@ -399,6 +404,7 @@ export const FleetDistanceAnalyticsCard: React.FC<FleetDistanceAnalyticsCardProp
                   selectedVehicleId={selectedVehicleId}
                   vehicleLabel={selectedVehicleId !== 'all' ? getVehicleDisplayName(selectedVehicleId, vehicleLabels) : undefined}
                   timeframe={timeframe}
+                  pending={loadingHistory}
                 />
               )}
             </div>

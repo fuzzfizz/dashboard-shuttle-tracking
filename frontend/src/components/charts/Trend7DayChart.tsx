@@ -1,4 +1,5 @@
 import React from 'react';
+import { distancePaths } from './distancePaths';
 import { TrendDayPoint, AnalyticsTimeframe } from '../../services/analyticsCalculator';
 
 export interface Trend7DayChartProps {
@@ -6,6 +7,7 @@ export interface Trend7DayChartProps {
   selectedVehicleId?: string;
   vehicleLabel?: string;
   timeframe?: AnalyticsTimeframe;
+  pending?: boolean;
 }
 
 export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
@@ -13,50 +15,10 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
   selectedVehicleId,
   vehicleLabel,
   timeframe,
+  pending,
 }) => {
-  if (points.length === 0) {
-    const emptyText =
-      timeframe === 'month'
-        ? 'No 30-day history data available'
-        : timeframe === 'year'
-        ? 'No 12-month history data available'
-        : 'No 7-day history data available';
-
-    return (
-      <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs font-sans">
-        {emptyText}
-      </div>
-    );
-  }
-
-  const maxVal = Math.max(...points.map((p) => p.totalDistanceKm), 10);
-  const chartWidth = 500;
-  const chartHeight = 180;
-  const paddingX = 40;
-  const paddingTop = 25;
-  const paddingBottom = 30;
-
-  const innerWidth = chartWidth - paddingX * 2;
-  const innerHeight = chartHeight - paddingTop - paddingBottom;
-
-  const coords = points.map((p, idx) => {
-    const x = paddingX + (idx / Math.max(points.length - 1, 1)) * innerWidth;
-    const y = paddingTop + innerHeight - (p.totalDistanceKm / maxVal) * innerHeight;
-    return { x, y, p };
-  });
-
-  // Construct SVG Area and Line path
-  const linePath = coords.reduce(
-    (acc, curr, idx) => (idx === 0 ? `M ${curr.x} ${curr.y}` : `${acc} L ${curr.x} ${curr.y}`),
-    ''
-  );
-
-  const areaPath = `
-    ${linePath}
-    L ${coords[coords.length - 1].x} ${paddingTop + innerHeight}
-    L ${coords[0].x} ${paddingTop + innerHeight}
-    Z
-  `;
+  const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
+  const svgRef = React.useRef<SVGSVGElement | null>(null);
 
   const isVehicleSpecific = Boolean(selectedVehicleId && selectedVehicleId !== 'all');
   const targetPrefix = isVehicleSpecific
@@ -74,10 +36,38 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
 
   const headerLabel = `${targetPrefix} ${unitSuffix}`;
 
-  const isMultiPoint = points.length > 14;
+  if (pending || !points.some((point) => point.totalDistanceKm !== null)) {
+    return (
+      <div>
+        <p className="px-1 text-xs font-medium text-slate-500 dark:text-slate-400">{headerLabel}</p>
+        <p className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+          {pending ? 'กำลังโหลดข้อมูลย้อนหลัง' : 'ไม่มีข้อมูลระยะทางในช่วงที่เลือก'}
+        </p>
+      </div>
+    );
+  }
 
-  const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
-  const svgRef = React.useRef<SVGSVGElement | null>(null);
+  const actualMax = Math.max(0, ...points.map((p) => p.totalDistanceKm ?? 0));
+  const maxVal = Math.max(1, actualMax);
+  const chartWidth = 500;
+  const chartHeight = 180;
+  const paddingX = 40;
+  const paddingTop = 25;
+  const paddingBottom = 30;
+
+  const innerWidth = chartWidth - paddingX * 2;
+  const innerHeight = chartHeight - paddingTop - paddingBottom;
+
+  const coords = points.map((p, idx) => {
+    const x = paddingX + (idx / Math.max(points.length - 1, 1)) * innerWidth;
+    const y = p.totalDistanceKm === null ? null : paddingTop + innerHeight - (p.totalDistanceKm / maxVal) * innerHeight;
+    return { x, y, p };
+  });
+
+  // Construct SVG Area and Line path
+  const { linePath, areaPath } = distancePaths(coords, paddingTop + innerHeight);
+
+  const isMultiPoint = points.length > 14;
 
   const handlePointerMove = (
     e: React.PointerEvent<SVGSVGElement> | React.TouchEvent<SVGSVGElement>
@@ -133,7 +123,7 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
       <div className="flex items-center justify-between text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 px-1 mb-2 font-sans">
         <span>{headerLabel}</span>
         <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-          Max: {maxVal.toFixed(1)} km
+          Max: {actualMax.toFixed(1)} km
         </span>
       </div>
 
@@ -176,7 +166,7 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
                   textAnchor="end"
                   className="text-[11px] font-mono fill-slate-400 dark:fill-slate-500"
                 >
-                  {Math.round(maxVal * pct)}k
+                  {(maxVal * pct).toLocaleString('en', { maximumFractionDigits: 1 })}
                 </text>
               </g>
             );
@@ -199,19 +189,23 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
           {coords.map(({ x, y, p }, idx) => {
             const circleRadius = p.isToday ? (isMultiPoint ? 4.5 : 5) : isMultiPoint ? 2.5 : 3.5;
             return (
-              <g key={idx} className="group">
+              <g key={p.date} className="group" tabIndex={0} onFocus={() => setHoveredIdx(idx)} onBlur={handlePointerLeave}>
+                {y === null ? (
+                  <text x={x} y={chartHeight - 20} textAnchor="middle" className="fill-slate-500" aria-label={`${p.dayLabel}: ไม่มีข้อมูล`}>–</text>
+                ) : (
                 <circle
                   cx={x}
                   cy={y}
                   r={circleRadius}
-                  aria-label={`${p.dayLabel}: ${p.totalDistanceKm.toFixed(1)} km`}
+                  aria-label={`${p.dayLabel}: ${p.totalDistanceKm?.toFixed(1)} km`}
                   className={
                     p.isToday
                       ? 'fill-emerald-500 stroke-white dark:stroke-slate-900 stroke-2'
                       : 'fill-white dark:fill-slate-900 stroke-emerald-500 stroke-2'
                   }
                 />
-                {shouldShowValue(idx, p.isToday) && p.totalDistanceKm > 0 && (
+                )}
+                {y !== null && p.totalDistanceKm !== null && shouldShowValue(idx, p.isToday) && (
                   <text
                     x={x}
                     y={y - 8}
@@ -256,7 +250,7 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
           )}
 
           {/* Active Point Halo */}
-          {activeCoord && (
+          {activeCoord && activeCoord.y !== null && (
             <g className="pointer-events-none" aria-hidden="true">
               <circle
                 cx={activeCoord.x}
@@ -282,7 +276,7 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
             role="tooltip"
             style={{
               left: `${(activeCoord.x / chartWidth) * 100}%`,
-              top: `${Math.max(10, (activeCoord.y / chartHeight) * 100 - 18)}%`,
+              top: `${Math.max(10, ((activeCoord.y ?? paddingTop + innerHeight) / chartHeight) * 100 - 18)}%`,
               transform: 'translate(-50%, -100%)',
             }}
             className="absolute pointer-events-none z-30 flex flex-col items-center bg-slate-900/95 dark:bg-slate-950/95 text-white border border-slate-700/60 rounded-xl px-3 py-1.5 shadow-xl transition-transform duration-75 backdrop-blur-xs min-w-[95px]"
@@ -296,9 +290,11 @@ export const Trend7DayChart: React.FC<Trend7DayChartProps> = ({
               </span>
             </div>
             <div className="text-sm font-bold font-mono text-emerald-400 mt-0.5">
-              {activeCoord.p.totalDistanceKm.toFixed(1)}{' '}
-              <span className="text-xs font-normal text-slate-300">km</span>
+              {activeCoord.p.totalDistanceKm === null ? 'ไม่มีข้อมูล' : activeCoord.p.totalDistanceKm.toFixed(1) + ' km'}
             </div>
+            {timeframe === 'year' && activeCoord.p.elapsedDays !== undefined && (
+              <span className="text-xs text-slate-300">มีบันทึก {activeCoord.p.recordedDays}/{activeCoord.p.elapsedDays} วัน</span>
+            )}
             {activeCoord.p.isToday && (
               <span className="mt-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">
                 {timeframe === 'year' ? 'This Month' : 'Today'}

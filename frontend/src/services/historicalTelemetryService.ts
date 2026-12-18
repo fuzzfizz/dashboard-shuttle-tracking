@@ -1,7 +1,9 @@
 import { getSupabaseClient } from './supabaseClient';
-import { getBangkokDate } from './historicalDateUtils';
+import { getAnalyticsDateRange } from './historicalDateUtils';
 import { DailyRecordItem } from './analyticsCalculator';
 import { fetchVehicleLabels, getVehicleDisplayName } from './vehicleRegistryService';
+
+const METRICS_PAGE_SIZE = 500;
 
 export async function fetchHistoricalVehicles(): Promise<Array<{ id: string; name: string }>> {
   const supabase = getSupabaseClient();
@@ -50,25 +52,35 @@ export async function fetchHistoricalMetricsRange(
   if (!supabase || !startDateStr || !endDateStr) return [];
 
   try {
-    const { data, error } = await supabase
-      .from('daily_vehicle_metrics')
-      .select('vehicle_id, date, total_distance_km')
-      .gte('date', startDateStr)
-      .lte('date', endDateStr)
-      .order('date', { ascending: true });
+    const records: DailyRecordItem[] = [];
+    let totalRows: number | null = null;
+    do {
+      const offset = records.length;
+      const { data, error, count } = await supabase
+        .from('daily_vehicle_metrics')
+        .select('vehicle_id, date, total_distance_km', offset === 0 ? { count: 'exact' } : undefined)
+        .gte('date', startDateStr)
+        .lte('date', endDateStr)
+        .order('date', { ascending: true })
+        .order('vehicle_id', { ascending: true })
+        .range(offset, offset + METRICS_PAGE_SIZE - 1);
 
-    if (error || !data) {
-      if (error) {
+      if (error || !data) {
         console.warn('Failed to fetch historical metrics range:', error);
+        return [];
       }
-      return [];
-    }
+      if (offset === 0) totalRows = count;
+      if (data.length === 0) break;
 
-    return data.map((row: any) => ({
-      vehicle_id: String(row.vehicle_id || ''),
-      date: String(row.date),
-      total_distance_km: Number(row.total_distance_km) || 0,
-    }));
+      for (const row of data) {
+        records.push({
+          vehicle_id: String(row.vehicle_id || ''),
+          date: String(row.date),
+          total_distance_km: Number(row.total_distance_km) || 0,
+        });
+      }
+    } while (totalRows === null || records.length < totalRows);
+    return records;
   } catch (err) {
     console.warn('Exception during fetchHistoricalMetricsRange:', err);
     return [];
@@ -79,20 +91,8 @@ export async function fetchTimeframeVehicleMetrics(
   timeframe: 'week' | 'month' | 'year',
   referenceDate: Date = new Date()
 ): Promise<DailyRecordItem[]> {
-  const todayDateStr = getBangkokDate(referenceDate);
-  const [year, month, day] = todayDateStr.split('-').map(Number);
-  const startDate = new Date(Date.UTC(year, month - 1, day));
-
-  if (timeframe === 'week') {
-    startDate.setUTCDate(startDate.getUTCDate() - 6);
-  } else if (timeframe === 'month') {
-    startDate.setUTCDate(startDate.getUTCDate() - 29);
-  } else if (timeframe === 'year') {
-    startDate.setUTCDate(startDate.getUTCDate() - 364);
-  }
-
-  const startDateStr = startDate.toISOString().slice(0, 10);
-  return fetchHistoricalMetricsRange(startDateStr, todayDateStr);
+  const { start, end } = getAnalyticsDateRange(timeframe, referenceDate);
+  return fetchHistoricalMetricsRange(start, end);
 }
 
 export async function fetch7DayVehicleMetrics(

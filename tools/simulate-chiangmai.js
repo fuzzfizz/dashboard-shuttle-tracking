@@ -15,10 +15,10 @@ if (fs.existsSync(toolsEnvPath)) {
 }
 
 // Configuration (Defaults to CMU Pharmacy Broker)
-const BROKER = process.env.MQTT_BROKER || process.env.VITE_MQTT_BROKER_URL || 'mqtt://iot.pharmacy.cmu.ac.th:1883';
+const BROKER = process.env.MQTT_BROKER || 'mqtt://localhost:1883';
 const BASE_TOPIC = process.env.VITE_MQTT_TOPIC_BASE || process.env.MQTT_TOPIC_BASE || 'VehicleTracking/Vehicle';
-const USERNAME = process.env.MQTT_USERNAME || process.env.VITE_MQTT_USERNAME || 'pharmacy';
-const PASSWORD = process.env.MQTT_PASSWORD || process.env.VITE_MQTT_PASSWORD || 'pharmacy';
+const USERNAME = process.env.MQTT_USERNAME;
+const PASSWORD = process.env.MQTT_PASSWORD;
 const VEHICLE_ID = process.env.VEHICLE_ID || 'shuttle-cm-01';
 const INTERVAL_SEC = parseFloat(process.env.INTERVAL_SEC || '5'); // 5 seconds
 const BASE_SPEED_KMH = parseFloat(process.env.SPEED_KMH || '32'); // City cruising speed

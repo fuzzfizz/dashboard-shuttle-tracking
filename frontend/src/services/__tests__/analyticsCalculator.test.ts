@@ -69,16 +69,15 @@ describe('analyticsCalculator', () => {
     const trend = compute7DayTrendData(mockDailyMetrics, [
       { date: '2026-10-30', total_distance_km: 65.0 },
       { date: '2026-10-31', total_distance_km: 70.0 },
-    ]);
+    ], new Date('2026-11-05T12:00:00Z'));
     expect(trend).toHaveLength(7);
     expect(trend[6].totalDistanceKm).toBe(75.5);
   });
 
-  it('computes hourly activity points across operating hours 06:00 to 20:00', () => {
-    const hourly = computeHourlyActivityData(mockVehicles, mockDailyMetrics);
-    expect(hourly.length).toBeGreaterThanOrEqual(14);
-    expect(hourly[0].hourLabel).toBe('06:00');
-    expect(hourly[hourly.length - 1].hourLabel).toBe('20:00');
+  it('preserves a recorded zero and leaves an unrecorded hour missing', () => {
+    const hourly = computeHourlyActivityData({ 'BUS-01': { 7: 0, 8: 2 } }, 'BUS-01');
+    expect(hourly.find((point) => point.hour === 7)?.distanceKm).toBe(0);
+    expect(hourly.find((point) => point.hour === 9)?.distanceKm).toBeNull();
   });
 
   it('computes 7-day trend for a specific vehicle filtering out others', () => {
@@ -161,7 +160,7 @@ describe('analyticsCalculator', () => {
 
     expect(hour7?.distanceKm).toBe(1.8);
     expect(hour8?.distanceKm).toBe(2.5);
-    expect(hour9?.distanceKm).toBe(0);
+    expect(hour9?.distanceKm).toBeNull();
   });
 
   it('computes hourly activity aggregating all vehicles when selectedVehicleId is all or null', () => {
@@ -221,6 +220,23 @@ describe('analyticsCalculator', () => {
       { vehicle_id: 'BUS-01', date: '2025-12-15', total_distance_km: 100 },
       { vehicle_id: 'BUS-01', date: '2024-01-01', total_distance_km: 200 }, // > 365 days ago
     ];
+
+    it.each(['week', 'month', 'year'] as const)('never estimates missing %s history from today', (timeframe) => {
+      const points = computeTimeframeTrendData(timeframe, mockDaily, [], new Date('2026-11-18T12:00:00Z'));
+      expect(points.slice(0, -1).every((point) => point.totalDistanceKm === null)).toBe(true);
+      expect(points[points.length - 1].totalDistanceKm).toBe(60);
+    });
+
+    it('counts a zero-distance date as recorded and preserves today’s stored data for other vehicles', () => {
+      const points = computeTimeframeTrendData('week', { 'BUS-01': mockDaily['BUS-01'] }, [
+        { vehicle_id: 'BUS-01', date: '2026-11-17', total_distance_km: 0 },
+        { vehicle_id: 'BUS-01', date: '2026-11-18', total_distance_km: 30 },
+        { vehicle_id: 'BUS-02', date: '2026-11-18', total_distance_km: 20 },
+      ], new Date('2026-11-18T12:00:00Z'));
+      expect(points[4]).toMatchObject({ totalDistanceKm: null, recordedDays: 0 });
+      expect(points[5]).toMatchObject({ totalDistanceKm: 0, recordedDays: 1 });
+      expect(points[6]).toMatchObject({ totalDistanceKm: 60, recordedDays: 1 });
+    });
 
     it('computes vehicle comparison for today correctly', () => {
       const res = computeVehicleComparisonForTimeframe('today', mockDaily, mockHistory);
@@ -313,7 +329,7 @@ describe('analyticsCalculator', () => {
 
       const yearPoints = computeTimeframeTrendData('year', mockDaily, mockHistory, refDate, 'BUS-02');
       expect(yearPoints[yearPoints.length - 1].totalDistanceKm).toBe(50); // BUS-02: 20 today + 30 on Nov 17
-      expect(yearPoints[yearPoints.length - 2].totalDistanceKm).toBe(0); // BUS-02 had no Oct records
+      expect(yearPoints[yearPoints.length - 2].totalDistanceKm).toBeNull();
     });
   });
 });
