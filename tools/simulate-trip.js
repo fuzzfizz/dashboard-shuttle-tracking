@@ -13,7 +13,7 @@
  *   --speed=<kmh>          Base speed in km/h (default: 45)
  *   --speed-mult=<mult>    Speed multiplier for faster demonstration (default: 1.0)
  *   --interval=<seconds>   Telemetry interval in seconds (default: 5.0)
- *   --broker=<url>         MQTT Broker URL (default: mqtt://broker.emqx.io:1883)
+ *   --broker=<url>         MQTT Broker URL (default: mqtt://localhost:1883)
  *   --loop                 Loop back after reaching destination (default: true)
  */
 
@@ -49,10 +49,10 @@ function parseArgs() {
     intervalSec: 5.0,
     dropoffDwellSec: 60.0, // Dwell 1 minute (60s) at dropoff for passenger drop-off
     pickupDwellSec: 15.0,
-    broker: process.env.MQTT_BROKER || process.env.VITE_MQTT_BROKER_URL || 'mqtt://localhost:1883',
+    broker: process.env.MQTT_BROKER || 'mqtt://localhost:1883',
     topicBase: process.env.VITE_MQTT_TOPIC_BASE || process.env.MQTT_TOPIC_BASE || 'VehicleTracking/Vehicle',
-    username: process.env.VITE_MQTT_USERNAME || process.env.MQTT_USERNAME,
-    password: process.env.VITE_MQTT_PASSWORD || process.env.MQTT_PASSWORD,
+    username: process.env.MQTT_USERNAME,
+    password: process.env.MQTT_PASSWORD,
     loop: true,
     mapboxToken: process.env.MAPBOX_TOKEN || process.env.VITE_MAPBOX_TOKEN || '',
   };

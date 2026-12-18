@@ -7,6 +7,10 @@ import { fileURLToPath } from 'url';
 
 dotenv.config();
 
+const MAX_SEGMENT_SECONDS = 120;
+const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
+const MIN_GPS_TIMESTAMP_MS = Date.UTC(2000, 0, 1);
+
 // Format YYYY-MM-DD in Asia/Bangkok (UTC+7) timezone
 export function getBangkokDate(timestamp = Date.now()) {
   const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -61,18 +65,21 @@ export function normalizeMovement(rawMovement, gpsFix, speed) {
 }
 
 function mergeHourlyMaps(baseMap = {}, deltaMap = {}) {
-  const merged = {};
-  for (const [h, dist] of Object.entries(baseMap || {})) {
-    const val = Number(dist) || 0;
-    if (val > 0) merged[h] = Math.round(val * 100) / 100;
-  }
+  const merged = { ...baseMap };
   for (const [h, dist] of Object.entries(deltaMap || {})) {
     const val = Number(dist) || 0;
-    if (val > 0) {
-      merged[h] = Math.round(((merged[h] || 0) + val) * 100) / 100;
-    }
+    if (val > 0) merged[h] = (Number(merged[h]) || 0) + val;
   }
   return merged;
+}
+
+function createDayMetrics(savedDistanceKm = 0, savedHourlyKm = {}, maxSpeedKmh = 0) {
+  return {
+    savedDistanceKm,
+    savedHourlyKm,
+    maxSpeedKmh,
+    pending: { distanceKm: 0, hourlyKm: {}, activeSeconds: 0 },
+  };
 }
 
 // Haversine formula for distance between GPS coordinates in kilometers
@@ -87,27 +94,14 @@ export function haversineDistance(lat1, lng1, lat2, lng2) {
 }
 
 export function startWorker(options = {}) {
-  const primaryBroker = options.broker || process.env.MQTT_BROKER || process.env.VITE_MQTT_BROKER_URL || 'mqtt://iot.pharmacy.cmu.ac.th:1883';
-  const TOPIC = options.topic || process.env.VITE_MQTT_TOPIC || process.env.MQTT_TOPIC || 'VehicleTracking/Vehicle/+';
-  const USERNAME = options.username || process.env.VITE_MQTT_USERNAME || process.env.MQTT_USERNAME || 'pharmacy';
-  const PASSWORD = options.password || process.env.VITE_MQTT_PASSWORD || process.env.MQTT_PASSWORD || 'pharmacy';
+  const brokerUrl = options.broker || process.env.MQTT_BROKER || 'mqtt://localhost:1883';
+  const topic = options.topic || process.env.MQTT_TOPIC || process.env.VITE_MQTT_TOPIC || 'VehicleTracking/Vehicle/+';
+  const username = options.username || process.env.MQTT_USERNAME;
+  const password = options.password || process.env.MQTT_PASSWORD;
+  const ca = options.ca || process.env.MQTT_CA_CERT;
+  const persistentClientId = options.clientId || process.env.MQTT_CLIENT_ID;
   const SUPABASE_URL = options.supabaseUrl || process.env.SUPABASE_URL;
-  const SUPABASE_KEY = options.supabaseKey || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
-
-  // Build candidate brokers list for automatic transport/port failover (Faculty broker prioritized)
-  const pharmacyTcp = 'mqtt://iot.pharmacy.cmu.ac.th:1883';
-  const pharmacyWss = 'wss://iot.pharmacy.cmu.ac.th:8083/mqtt';
-  const hivemqMqtts = 'mqtts://65f2ec1d516f46368f91e15a90eb91a1.s1.eu.hivemq.cloud:8883';
-  const hivemqWss = 'wss://65f2ec1d516f46368f91e15a90eb91a1.s1.eu.hivemq.cloud:8884/mqtt';
-  const candidateBrokers = [];
-  if (primaryBroker) candidateBrokers.push(primaryBroker);
-  if (!candidateBrokers.includes(pharmacyTcp)) candidateBrokers.push(pharmacyTcp);
-  if (!candidateBrokers.includes(pharmacyWss)) candidateBrokers.push(pharmacyWss);
-  if (!candidateBrokers.includes(hivemqMqtts)) candidateBrokers.push(hivemqMqtts);
-  if (!candidateBrokers.includes(hivemqWss)) candidateBrokers.push(hivemqWss);
-  if (!candidateBrokers.includes('wss://broker.emqx.io:8084/mqtt')) {
-    candidateBrokers.push('wss://broker.emqx.io:8084/mqtt');
-  }
+  const SUPABASE_KEY = options.supabaseKey || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   let supabase = null;
   if (!SUPABASE_URL || !SUPABASE_KEY) {
@@ -116,6 +110,13 @@ export function startWorker(options = {}) {
   } else {
     supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: false },
+      global: {
+        fetch: (input, init) => {
+          const timeout = AbortSignal.timeout(8000);
+          const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+          return fetch(input, { ...init, signal });
+        },
+      },
     });
   }
 
@@ -126,137 +127,80 @@ export function startWorker(options = {}) {
   const registeredVehicles = new Set();
   let totalPacketsReceived = 0;
   let connectionStatus = 'connecting';
-  let activeBroker = null;
-  let lastErrorMessage = null;
-  let lastErrorTime = null;
-  const brokerErrors = {};
-  let currentBrokerIndex = 0;
-  let failoverTimer = null;
   let client = null;
   let isShuttingDown = false;
+  let lastLiveTelemetryAt = null;
+  let lastDatabaseWriteAt = null;
+  let lastDatabaseErrorAt = null;
+  let databaseChecked = false;
+  const failedWrites = new Set();
 
-  function connectToBroker(index = 0) {
-    if (isShuttingDown) return;
-    currentBrokerIndex = index % candidateBrokers.length;
-    const brokerUrl = candidateBrokers[currentBrokerIndex];
-    const isHiveMQ = brokerUrl.includes('hivemq.cloud');
-    const isPharmacy = brokerUrl.includes('pharmacy.cmu.ac.th');
-
-    let username = USERNAME;
-    let password = PASSWORD;
-
-    if (isHiveMQ) {
-      username = process.env.HIVEMQ_USERNAME || (USERNAME && USERNAME !== 'pharmacy' ? USERNAME : process.env.MQTT_USERNAME);
-      password = process.env.HIVEMQ_PASSWORD || (PASSWORD && PASSWORD !== 'pharmacy' ? PASSWORD : process.env.MQTT_PASSWORD);
-    } else if (isPharmacy) {
-      username = USERNAME || 'pharmacy';
-      password = PASSWORD || 'pharmacy';
-    }
-
-    console.log(`[Worker] Connecting to MQTT broker (${currentBrokerIndex + 1}/${candidateBrokers.length}): ${brokerUrl}...`);
-    connectionStatus = 'connecting';
-
+  function connectToBroker() {
     try {
+      const url = new URL(brokerUrl);
+      const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      const isTls = ['mqtts:', 'wss:'].includes(url.protocol);
+      if (!isTls && !(isLocal && ['mqtt:', 'ws:'].includes(url.protocol))) {
+        throw new Error('MQTT_BROKER must use mqtts:// or wss:// for a remote broker');
+      }
+      if (url.username || url.password) {
+        throw new Error('Set MQTT credentials using MQTT_USERNAME and MQTT_PASSWORD');
+      }
       client = mqtt.connect(brokerUrl, {
-        clientId: `shuttle_ingest_worker_${Math.random().toString(16).slice(2, 8)}`,
+        clientId: persistentClientId || `shuttle_ingest_worker_${Math.random().toString(16).slice(2, 8)}`,
+        clean: !persistentClientId,
+        resubscribe: false,
         connectTimeout: 8000,
         reconnectPeriod: 5000,
-        rejectUnauthorized: false, // In case of expired/self-signed SSL certificates on campus brokers
+        rejectUnauthorized: true,
         ...(username ? { username } : {}),
         ...(password ? { password } : {}),
+        ...(ca ? { ca } : {}),
       });
-    } catch (e) {
-      console.error(`[Worker] Failed to initialize MQTT client for ${brokerUrl}:`, e.message);
-      lastErrorMessage = e.message;
-      lastErrorTime = new Date().toISOString();
-      tryNextBroker();
+    } catch (err) {
+      connectionStatus = 'error';
+      console.error('[Worker] Failed to initialize MQTT:', err.message);
       return;
     }
 
-    let hasConnected = false;
-    clearTimeout(failoverTimer);
-    failoverTimer = setTimeout(() => {
-      if (!hasConnected && !isShuttingDown) {
-        brokerErrors[brokerUrl] = 'Connection timed out after 8s';
-        lastErrorMessage = brokerErrors[brokerUrl];
-        lastErrorTime = new Date().toISOString();
-        console.warn(`[Worker] Connection to ${brokerUrl} timed out after 8s. Attempting failover to next candidate...`);
-        tryNextBroker();
-      }
-    }, 8000);
-
     client.on('connect', () => {
-      hasConnected = true;
-      clearTimeout(failoverTimer);
-      connectionStatus = 'connected';
-      activeBroker = brokerUrl;
-      lastErrorMessage = null;
-      console.log(`[Worker] Connected to MQTT broker! (${brokerUrl}) Subscribing to: ${TOPIC}`);
-      client.subscribe(TOPIC, (err) => {
-        if (err) {
-          console.error('[Worker] Subscribe error:', err.message);
-        } else {
-          console.log('[Worker] Ingestion pipeline is active and listening for telemetry.');
+      client.subscribe(topic, { qos: 1 }, (err, grants) => {
+        if (err || !grants?.length || grants.some(({ qos }) => qos > 2)) {
+          connectionStatus = 'error';
+          console.error('[Worker] MQTT subscription failed:', err?.message || 'Subscription not granted');
+          return;
         }
+        connectionStatus = 'connected';
       });
     });
-
-    client.on('offline', () => {
-      if (connectionStatus === 'connected') {
-        connectionStatus = 'offline';
-      }
-    });
-
+    client.on('close', () => { connectionStatus = 'offline'; });
+    client.on('reconnect', () => { connectionStatus = 'connecting'; });
     client.on('error', (err) => {
-      brokerErrors[brokerUrl] = err.message;
-      lastErrorMessage = err.message;
-      lastErrorTime = new Date().toISOString();
-      console.error(`[Worker] MQTT client error on ${brokerUrl}:`, err.message);
-      if (!hasConnected && candidateBrokers.length > 1) {
-        clearTimeout(failoverTimer);
-        tryNextBroker();
-      } else {
-        connectionStatus = 'error';
-      }
+      connectionStatus = 'error';
+      console.error('[Worker] MQTT error:', err.code || err.message);
     });
-
     client.on('message', handleIncomingMessage);
   }
-
-  function tryNextBroker() {
-    if (isShuttingDown) return;
-    clearTimeout(failoverTimer);
-    if (client) {
-      try {
-        client.removeAllListeners();
-        client.end(true);
-      } catch {}
-      client = null;
-    }
-    setTimeout(() => {
-      if (!isShuttingDown) {
-        connectToBroker(currentBrokerIndex + 1);
-      }
-    }, 1000);
-  }
-
-  // Start connecting to primary candidate
-  connectToBroker(0);
 
   // Hydrate initial state from Supabase on startup so restart preserves today's distance & last coordinate
   async function hydrateFromSupabase() {
     if (!supabase) return;
     const today = getBangkokDate();
     try {
+      const signal = AbortSignal.timeout(8000);
       const [latestRes, metricsRes] = await Promise.all([
         supabase
           .from('vehicle_latest_telemetry')
-          .select('vehicle_id, lat, lng, speed, heading, gps_fix, satellites, movement, recorded_at'),
+          .select('vehicle_id, lat, lng, speed, heading, gps_fix, satellites, movement, recorded_at')
+          .abortSignal(signal),
         supabase
           .from('daily_vehicle_metrics')
           .select('vehicle_id, total_distance_km, max_speed_kmh, hourly_distance_km')
-          .eq('date', today),
+          .eq('date', today)
+          .abortSignal(signal),
       ]);
+      if (latestRes.error || metricsRes.error) lastDatabaseErrorAt = new Date().toISOString();
+      databaseChecked = !latestRes.error && !metricsRes.error;
 
       const metricsByVehicle = new Map();
       if (!metricsRes.error && Array.isArray(metricsRes.data)) {
@@ -271,7 +215,8 @@ export function startWorker(options = {}) {
           if (!vId || vehicleState.has(vId)) continue;
 
           const metric = metricsByVehicle.get(vId);
-          const recordedMs = row.recorded_at ? Date.parse(row.recorded_at) : Date.now();
+          const recordedMs = Date.parse(row.recorded_at);
+          if (!Number.isFinite(recordedMs) || recordedMs > Date.now() + MAX_CLOCK_SKEW_MS) continue;
           const savedDist = Number(metric?.total_distance_km) || 0;
           const savedHourly = metric?.hourly_distance_km && typeof metric.hourly_distance_km === 'object'
             ? metric.hourly_distance_km
@@ -283,7 +228,7 @@ export function startWorker(options = {}) {
             lng: Number(row.lng),
             speed: Number(row.speed) || 0,
             heading: Number(row.heading) || 0,
-            timestamp: Number.isFinite(recordedMs) ? recordedMs : Date.now(),
+            timestamp: recordedMs,
             gps_fix: row.gps_fix !== false,
             ...(typeof row.satellites === 'number' ? { satellites: row.satellites } : {}),
             ...(row.movement ? { movement: row.movement } : {}),
@@ -301,148 +246,118 @@ export function startWorker(options = {}) {
             lastGpsFix: hydratedPayload.gps_fix,
             lastSatellites: hydratedPayload.satellites,
             lastMovement: hydratedPayload.movement || 'UNKNOWN',
-            savedDistanceKm: savedDist,
-            savedHourlyKm: savedHourly,
-            pendingDistanceKm: 0,
-            pendingHourlyKm: {},
-            pendingActiveSeconds: 0,
-            maxSpeedKmh: Number(metric?.max_speed_kmh) || hydratedPayload.speed,
+            days: new Map([[today, createDayMetrics(savedDist, savedHourly, Number(metric?.max_speed_kmh) || 0)]]),
             lastFlushTime: Date.now(),
             hasDirtyLatest: false,
-            isFlushing: false,
-            currentDate: getBangkokDate(hydratedPayload.timestamp),
           });
         }
       }
     } catch (err) {
+      lastDatabaseErrorAt = new Date().toISOString();
       console.warn('[Worker] Startup hydration warning:', err.message);
     }
   }
 
-  hydrateFromSupabase();
+  const hydration = hydrateFromSupabase();
+  connectToBroker();
 
-  async function flushVehicle(vehicle_id, state) {
-    const hasDistance = state.pendingDistanceKm > 0;
-    const hasActiveTime = (state.pendingActiveSeconds || 0) >= 30;
-    const hasDirtyLatest = Boolean(state.hasDirtyLatest);
-    if (!supabase || state.isFlushing || (!hasDistance && !hasActiveTime && !hasDirtyLatest)) return;
-
-    state.isFlushing = true;
-    const distanceToFlush = state.pendingDistanceKm;
-    const hourlyToFlush = { ...(state.pendingHourlyKm || {}) };
-    const activeSecondsToFlush = state.pendingActiveSeconds || 0;
-    const shouldWriteLatest = hasDirtyLatest;
-
-    state.pendingDistanceKm = 0;
-    state.pendingHourlyKm = {};
-    state.pendingActiveSeconds = 0;
+  async function flushLatest(vehicle_id, state) {
+    if (!state.hasDirtyLatest) return;
     state.hasDirtyLatest = false;
-    state.lastFlushTime = Date.now();
-    const targetDate = state.currentDate || getBangkokDate();
-
+    const writeKey = `latest:${vehicle_id}`;
     try {
-      // 1. Upsert latest telemetry (1 row per vehicle, every 5s)
-      if (shouldWriteLatest && Number.isFinite(state.lastLat) && Number.isFinite(state.lastLng)) {
-        const { error: latestErr } = await supabase.from('vehicle_latest_telemetry').upsert({
-          vehicle_id,
-          lat: state.lastLat,
-          lng: state.lastLng,
-          speed: state.lastSpeed ?? 0,
-          heading: state.lastHeading ?? 0,
-          gps_fix: state.lastGpsFix !== false,
-          satellites: typeof state.lastSatellites === 'number' ? state.lastSatellites : null,
-          movement: state.lastMovement || null,
-          recorded_at: new Date(state.lastTime || Date.now()).toISOString(),
-        });
-
-        if (latestErr) {
-          console.error(`[Worker Error] Failed to upsert latest telemetry for ${vehicle_id}:`, latestErr.message);
-          state.hasDirtyLatest = true;
-        }
-      }
-
-      // 2. Upsert daily metrics + hourly_distance_km (1 row per vehicle per day)
-      if (hasDistance || hasActiveTime) {
-        const { data: existing, error: fetchErr } = await supabase
-          .from('daily_vehicle_metrics')
-          .select('total_distance_km, max_speed_kmh, active_minutes, avg_speed_kmh, hourly_distance_km')
-          .eq('vehicle_id', vehicle_id)
-          .eq('date', targetDate)
-          .maybeSingle();
-
-        if (fetchErr) {
-          console.error(`[Worker Error] Failed to fetch current metrics for ${vehicle_id}:`, fetchErr.message);
-          state.pendingDistanceKm += distanceToFlush;
-          state.pendingHourlyKm = mergeHourlyMaps(state.pendingHourlyKm, hourlyToFlush);
-          state.pendingActiveSeconds += activeSecondsToFlush;
-          return;
-        }
-
-        const existingDistance = Number(existing?.total_distance_km) || 0;
-        const existingMaxSpeed = Number(existing?.max_speed_kmh) || 0;
-        const existingActiveMinutes = Number(existing?.active_minutes) || 0;
-        const existingHourly =
-          existing?.hourly_distance_km && typeof existing.hourly_distance_km === 'object'
-            ? existing.hourly_distance_km
-            : {};
-
-        const newTotalDistance = Math.round((existingDistance + distanceToFlush) * 10000) / 10000;
-        const newMaxSpeed = Math.max(existingMaxSpeed, Math.round(state.maxSpeedKmh * 10) / 10);
-        const mergedHourly = mergeHourlyMaps(existingHourly, hourlyToFlush);
-
-        const addedMinutes = Math.floor(activeSecondsToFlush / 60);
-        const remainingSeconds = activeSecondsToFlush % 60;
-        state.pendingActiveSeconds += remainingSeconds;
-        const newActiveMinutes = existingActiveMinutes + addedMinutes;
-
-        const newAvgSpeed = newActiveMinutes > 0 && newTotalDistance > 0
-          ? Math.round((newTotalDistance / (newActiveMinutes / 60)) * 10) / 10
-          : (Number(existing?.avg_speed_kmh) || 0);
-
-        const { error: upsertErr } = await supabase.from('daily_vehicle_metrics').upsert({
-          vehicle_id,
-          date: targetDate,
-          total_distance_km: newTotalDistance,
-          max_speed_kmh: newMaxSpeed,
-          avg_speed_kmh: newAvgSpeed,
-          active_minutes: newActiveMinutes,
-          hourly_distance_km: mergedHourly,
-          last_updated_at: new Date().toISOString(),
-        });
-
-        if (upsertErr) {
-          console.error(`[Worker Error] Failed to upsert metrics for ${vehicle_id}:`, upsertErr.message);
-          state.pendingDistanceKm += distanceToFlush;
-          state.pendingHourlyKm = mergeHourlyMaps(state.pendingHourlyKm, hourlyToFlush);
-          state.pendingActiveSeconds += activeSecondsToFlush;
-        } else {
-          state.savedDistanceKm = newTotalDistance;
-          state.savedHourlyKm = mergedHourly;
-          console.log(`[Worker] Updated ${vehicle_id}: +${distanceToFlush.toFixed(3)} km, +${addedMinutes}m active (Total: ${newTotalDistance.toFixed(2)} km, ${newActiveMinutes} min, Date: ${targetDate})`);
-        }
-      }
-    } catch (flushErr) {
-      console.error(`[Worker Error] Unexpected error during flush for ${vehicle_id}:`, flushErr.message);
-      state.pendingDistanceKm += distanceToFlush;
-      state.pendingHourlyKm = mergeHourlyMaps(state.pendingHourlyKm, hourlyToFlush);
-      state.pendingActiveSeconds += activeSecondsToFlush;
-      if (shouldWriteLatest) state.hasDirtyLatest = true;
-    } finally {
-      state.isFlushing = false;
+      const { error } = await supabase.from('vehicle_latest_telemetry').upsert({
+        vehicle_id,
+        lat: state.lastLat,
+        lng: state.lastLng,
+        speed: state.lastSpeed,
+        heading: state.lastHeading,
+        gps_fix: state.lastGpsFix,
+        satellites: state.lastSatellites ?? null,
+        movement: state.lastMovement || null,
+        recorded_at: new Date(state.lastTime).toISOString(),
+      });
+      if (error) throw error;
+      databaseChecked = true;
+      failedWrites.delete(writeKey);
+      lastDatabaseWriteAt = new Date().toISOString();
+    } catch (err) {
+      state.hasDirtyLatest = true;
+      failedWrites.add(writeKey);
+      lastDatabaseErrorAt = new Date().toISOString();
+      console.error(`[Worker] Failed to save latest telemetry for ${vehicle_id}:`, err.message);
     }
   }
 
-  async function flushAllVehicles() {
-    const promises = [];
-    for (const [vehicle_id, state] of vehicleState.entries()) {
-      const hasDistance = state.pendingDistanceKm > 0;
-      const hasActiveTime = (state.pendingActiveSeconds || 0) >= 30;
-      const hasDirtyLatest = Boolean(state.hasDirtyLatest);
-      if ((hasDistance || hasActiveTime || hasDirtyLatest) && !state.isFlushing) {
-        promises.push(flushVehicle(vehicle_id, state));
-      }
+  async function flushDay(vehicle_id, date, day) {
+    const batch = day.pending;
+    if (batch.distanceKm === 0 && batch.activeSeconds < 60) return;
+
+    day.pending = { distanceKm: 0, hourlyKm: {}, activeSeconds: 0 };
+    day.inFlight = batch;
+    const writeKey = `metrics:${date}:${vehicle_id}`;
+    try {
+      const { data: existing, error: readError } = await supabase
+        .from('daily_vehicle_metrics')
+        .select('total_distance_km, max_speed_kmh, active_minutes, avg_speed_kmh, hourly_distance_km')
+        .eq('vehicle_id', vehicle_id)
+        .eq('date', date)
+        .maybeSingle();
+      if (readError) throw readError;
+
+      const totalKm = Math.round(((Number(existing?.total_distance_km) || 0) + batch.distanceKm) * 10000) / 10000;
+      const activeMinutes = (Number(existing?.active_minutes) || 0) + Math.floor(batch.activeSeconds / 60);
+      const hourlyKm = mergeHourlyMaps(existing?.hourly_distance_km, batch.hourlyKm);
+      const { error: writeError } = await supabase.from('daily_vehicle_metrics').upsert({
+        vehicle_id,
+        date,
+        total_distance_km: totalKm,
+        max_speed_kmh: Math.max(Number(existing?.max_speed_kmh) || 0, Math.round(day.maxSpeedKmh * 10) / 10),
+        avg_speed_kmh: activeMinutes > 0 ? Math.round((totalKm * 600) / activeMinutes) / 10 : (Number(existing?.avg_speed_kmh) || 0),
+        active_minutes: activeMinutes,
+        hourly_distance_km: hourlyKm,
+        last_updated_at: new Date().toISOString(),
+      });
+      if (writeError) throw writeError;
+
+      day.savedDistanceKm = totalKm;
+      day.savedHourlyKm = hourlyKm;
+      day.pending.activeSeconds += batch.activeSeconds % 60;
+      databaseChecked = true;
+      failedWrites.delete(writeKey);
+      lastDatabaseWriteAt = new Date().toISOString();
+    } catch (err) {
+      day.pending.distanceKm += batch.distanceKm;
+      day.pending.hourlyKm = mergeHourlyMaps(day.pending.hourlyKm, batch.hourlyKm);
+      day.pending.activeSeconds += batch.activeSeconds;
+      failedWrites.add(writeKey);
+      lastDatabaseErrorAt = new Date().toISOString();
+      console.error(`[Worker] Failed to save metrics for ${vehicle_id} on ${date}:`, err.message);
+    } finally {
+      day.inFlight = null;
     }
-    await Promise.allSettled(promises);
+  }
+
+  function flushVehicle(vehicle_id, state) {
+    if (!supabase || state.flushPromise) return state.flushPromise;
+    state.lastFlushTime = Date.now();
+    state.flushPromise = (async () => {
+      await flushLatest(vehicle_id, state);
+      const currentDate = getBangkokDate(state.lastTime);
+      for (const [date, day] of state.days) {
+        await flushDay(vehicle_id, date, day);
+        if (date < currentDate && day.pending.distanceKm === 0 && day.pending.activeSeconds < 60) {
+          state.days.delete(date);
+        }
+      }
+    })().finally(() => {
+      state.flushPromise = null;
+    });
+    return state.flushPromise;
+  }
+
+  async function flushAllVehicles() {
+    await Promise.allSettled(Array.from(vehicleState, ([vehicleId, state]) => flushVehicle(vehicleId, state)));
   }
 
   // Background timer to flush idle vehicles every 5 seconds
@@ -468,20 +383,24 @@ export function startWorker(options = {}) {
 
   async function handleIncomingMessage(topicReceived, message, packet) {
     try {
+      await hydration;
+      if (isShuttingDown) return;
       const isRetained = Boolean(packet?.retain);
       totalPacketsReceived++;
       const data = JSON.parse(message.toString());
-      let vehicle_id = data.vehicle_id;
-      if (!vehicle_id && topicReceived) {
+      let topicVehicleId;
+      if (topicReceived) {
         const parts = topicReceived.split('/');
         if (parts.length === 3 && parts[0] === 'VehicleTracking' && parts[1] === 'Vehicle') {
-          vehicle_id = parts[2].trim() || undefined;
+          topicVehicleId = parts[2].trim();
         } else if (parts[0] === 'shuttle' && parts.length === 2) {
-          vehicle_id = parts[1];
+          topicVehicleId = parts[1];
         } else if (parts.length >= 4 && parts[parts.length - 1] === 'telemetry') {
-          vehicle_id = parts[parts.length - 2];
+          topicVehicleId = parts[parts.length - 2];
         }
       }
+      if (topicVehicleId && data.vehicle_id && data.vehicle_id !== topicVehicleId) return;
+      const vehicle_id = topicVehicleId || data.vehicle_id;
       const rawLat = typeof data.lat === 'number' && !isNaN(data.lat)
         ? data.lat
         : (typeof data.latitude === 'number' && !isNaN(data.latitude) ? data.latitude : null);
@@ -494,12 +413,17 @@ export function startWorker(options = {}) {
       const altitude = typeof data.altitude === 'number' && !isNaN(data.altitude) ? data.altitude : undefined;
       const ignition = typeof data.ignition === 'boolean' ? data.ignition : undefined;
 
-      if (!vehicle_id) {
-        return;
-      }
+      if (typeof vehicle_id !== 'string' || !vehicle_id.trim() || vehicle_id.length > 64) return;
 
+      const now = Date.now();
+      const payloadTimestamp = parseTimestampMs(timestamp, NaN);
+      if (!(payloadTimestamp >= MIN_GPS_TIMESTAMP_MS && payloadTimestamp <= now + MAX_CLOCK_SKEW_MS)) return;
       let state = vehicleState.get(vehicle_id);
-      const hasValidIncomingCoords = rawLat !== null && rawLng !== null && !(rawLat === 0 && rawLng === 0);
+      if (state && payloadTimestamp <= state.lastTime) return;
+
+      const hasValidIncomingCoords = Number.isFinite(rawLat) && Math.abs(rawLat) <= 90 &&
+        Number.isFinite(rawLng) && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0);
+      if (!hasValidIncomingCoords && (gpsFix || !state)) return;
       const effectiveLat = gpsFix && hasValidIncomingCoords
         ? rawLat
         : (state && Number.isFinite(state.lastLat) ? state.lastLat : rawLat);
@@ -513,14 +437,13 @@ export function startWorker(options = {}) {
 
       ensureVehicleRegistered(vehicle_id);
 
-      const now = Date.now();
-      const numericSpeed = typeof speed === 'number' && !isNaN(speed) ? speed : 0;
-      const numericHeading = typeof heading === 'number' && !isNaN(heading) ? heading : 0;
-      const payloadTimestamp = parseTimestampMs(timestamp, now);
+      const numericSpeed = Number.isFinite(speed) && speed >= 0 && speed <= 150 ? speed : 0;
+      const numericHeading = Number.isFinite(heading) && heading >= 0 && heading <= 360 ? heading : 0;
       const packetDate = getBangkokDate(payloadTimestamp);
       const packetHour = getBangkokHour(payloadTimestamp);
       const movement = normalizeMovement(data.movement, gpsFix, numericSpeed);
 
+      const day = state?.days.get(packetDate) ?? createDayMetrics();
       if (!state) {
         state = {
           lastLat: effectiveLat,
@@ -531,57 +454,31 @@ export function startWorker(options = {}) {
           lastGpsFix: gpsFix,
           lastSatellites: satellites,
           lastMovement: movement,
-          savedDistanceKm: 0,
-          savedHourlyKm: {},
-          pendingDistanceKm: 0,
-          pendingHourlyKm: {},
-          pendingActiveSeconds: 0,
-          maxSpeedKmh: gpsFix ? numericSpeed : 0,
+          days: new Map(),
           lastFlushTime: now,
           hasDirtyLatest: true,
-          isFlushing: false,
-          currentDate: packetDate,
         };
         vehicleState.set(vehicle_id, state);
       } else {
-        if (state.currentDate !== packetDate) {
-          await flushVehicle(vehicle_id, state);
-          state.currentDate = packetDate;
-          state.savedDistanceKm = 0;
-          state.savedHourlyKm = {};
-          state.pendingDistanceKm = 0;
-          state.pendingHourlyKm = {};
-          state.pendingActiveSeconds = 0;
-          state.maxSpeedKmh = gpsFix ? numericSpeed : 0;
-        }
-
-        if (gpsFix && hasValidIncomingCoords) {
+        const timeElapsedSec = (payloadTimestamp - state.lastTime) / 1000;
+        if (gpsFix && state.lastGpsFix && timeElapsedSec <= MAX_SEGMENT_SECONDS) {
           const dist = haversineDistance(state.lastLat, state.lastLng, effectiveLat, effectiveLng);
-          const timeElapsedSec = Math.abs(payloadTimestamp - state.lastTime) / 1000;
-          const timeElapsedHours = timeElapsedSec / 3600;
-          const impliedSpeed = timeElapsedHours > 0 ? dist / timeElapsedHours : 0;
-
           const isJitter = dist < 0.008 && numericSpeed < 1.5;
-          const isTeleportGlitch = (timeElapsedHours === 0 && dist > 0.008) || impliedSpeed > 150;
+          const isTeleportGlitch = (dist * 3600) / timeElapsedSec > 150;
 
           if (!isJitter && !isTeleportGlitch) {
-            state.pendingDistanceKm += dist;
+            day.pending.distanceKm += dist;
             const hourKey = String(packetHour);
-            state.pendingHourlyKm[hourKey] = (state.pendingHourlyKm[hourKey] || 0) + dist;
+            day.pending.hourlyKm[hourKey] = (day.pending.hourlyKm[hourKey] || 0) + dist;
           }
 
-          // Active running time: vehicle is moving (speed >= 2.0 km/h or dist >= 0.008 km)
-          // and time gap between consecutive pings is within 120 seconds
-          const isMoving = numericSpeed >= 2.0 || (!isJitter && !isTeleportGlitch && dist >= 0.008);
-          if (isMoving && timeElapsedSec > 0 && timeElapsedSec <= 120) {
-            state.pendingActiveSeconds = (state.pendingActiveSeconds || 0) + timeElapsedSec;
+          if (!isTeleportGlitch && (numericSpeed >= 2 || dist >= 0.008)) {
+            day.pending.activeSeconds += timeElapsedSec;
           }
-
-          state.lastLat = effectiveLat;
-          state.lastLng = effectiveLng;
-          state.maxSpeedKmh = Math.max(state.maxSpeedKmh, numericSpeed);
         }
 
+        state.lastLat = effectiveLat;
+        state.lastLng = effectiveLng;
         state.lastSpeed = gpsFix ? numericSpeed : 0;
         state.lastHeading = numericHeading;
         state.lastTime = payloadTimestamp;
@@ -591,8 +488,13 @@ export function startWorker(options = {}) {
         state.hasDirtyLatest = true;
       }
 
-      const liveHourlyKm = mergeHourlyMaps(state.savedHourlyKm, state.pendingHourlyKm);
-      const liveDailyDistanceKm = Math.round((state.savedDistanceKm + state.pendingDistanceKm) * 100) / 100;
+      state.days.set(packetDate, day);
+      if (!supabase && state.days.size > 1) {
+        for (const date of state.days.keys()) if (date !== packetDate) state.days.delete(date);
+      }
+      if (gpsFix) day.maxSpeedKmh = Math.max(day.maxSpeedKmh, numericSpeed);
+      const liveHourlyKm = mergeHourlyMaps(mergeHourlyMaps(day.savedHourlyKm, day.inFlight?.hourlyKm), day.pending.hourlyKm);
+      const liveDailyDistanceKm = Math.round((day.savedDistanceKm + (day.inFlight?.distanceKm ?? 0) + day.pending.distanceKm) * 100) / 100;
 
       const currentPayload = {
         vehicle_id,
@@ -610,6 +512,10 @@ export function startWorker(options = {}) {
         hourly_distance_km: liveHourlyKm,
       };
       latestTelemetryMap.set(vehicle_id, currentPayload);
+      if (!isRetained) {
+        const eventTime = new Date(Math.min(now, payloadTimestamp)).toISOString();
+        if (!lastLiveTelemetryAt || eventTime > lastLiveTelemetryAt) lastLiveTelemetryAt = eventTime;
+      }
       emitter.emit('telemetry', isRetained ? { ...currentPayload, is_snapshot: true } : currentPayload);
       if (typeof options.onTelemetry === 'function') {
         try {
@@ -620,7 +526,7 @@ export function startWorker(options = {}) {
       }
 
       // Flush latest telemetry + daily metrics if 5s interval exceeded
-      if (now - state.lastFlushTime >= 5000 && (state.pendingDistanceKm > 0 || state.hasDirtyLatest)) {
+      if (now - state.lastFlushTime >= 5000) {
         await flushVehicle(vehicle_id, state);
       }
     } catch (err) {
@@ -629,37 +535,30 @@ export function startWorker(options = {}) {
   };
 
   const getStats = () => ({
-    broker: activeBroker || candidateBrokers[currentBrokerIndex],
-    activeBroker,
-    candidateBrokers,
-    brokerErrors,
-    topic: TOPIC,
     status: connectionStatus,
-    lastError: lastErrorMessage,
-    lastErrorTime,
     activeVehicles: vehicleState.size,
-    vehicleIds: Array.from(vehicleState.keys()),
     totalPacketsReceived,
     currentBangkokDate: getBangkokDate(),
-    supabaseConnected: Boolean(supabase),
+    supabaseConfigured: Boolean(supabase),
+    databaseStatus: !supabase ? 'unconfigured' : (failedWrites.size || (!databaseChecked && lastDatabaseErrorAt))
+      ? 'error' : databaseChecked ? 'ok' : 'checking',
+    lastLiveTelemetryAt,
+    lastDatabaseWriteAt,
+    lastDatabaseErrorAt,
   });
 
-  const getFleetSnapshot = () => {
-    const snapshot = {};
-    for (const [id, data] of latestTelemetryMap.entries()) {
-      snapshot[id] = { ...data };
-    }
-    return snapshot;
-  };
+  const getFleetSnapshot = () => Object.fromEntries(
+    Array.from(latestTelemetryMap, ([id, data]) => [id, { ...data }])
+  );
 
   const shutdown = async () => {
     isShuttingDown = true;
-    clearTimeout(failoverTimer);
     console.log('\n[Worker] Gracefully shutting down ingestion pipeline...');
     clearInterval(flushInterval);
 
     try {
       console.log('[Worker] Flushing pending vehicle buffers to Supabase...');
+      await Promise.allSettled(Array.from(vehicleState.values(), (state) => state.flushPromise));
       await flushAllVehicles();
     } catch (err) {
       console.error('[Worker] Error flushing buffers on shutdown:', err.message);

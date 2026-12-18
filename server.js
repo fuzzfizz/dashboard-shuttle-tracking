@@ -77,22 +77,26 @@ const server = http.createServer((req, res) => {
 
   // 1. Health check & status endpoints
   if (urlPath === '/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(
       JSON.stringify({
         status: 'ok',
         service: 'shuttle-tracking-unified',
         uptimeSeconds: Math.floor(process.uptime()),
         timestamp: new Date().toISOString(),
-        worker: worker.getStats(),
       })
     );
     return;
   }
 
-  if (urlPath === '/api/status') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(worker.getStats()));
+  if (urlPath === '/api/status' || urlPath === '/ready') {
+    const workerStatus = worker.getStats();
+    const ready = workerStatus.status === 'connected' && workerStatus.databaseStatus === 'ok';
+    res.writeHead(urlPath === '/ready' && !ready ? 503 : 200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify({ ready, ...workerStatus }));
     return;
   }
 

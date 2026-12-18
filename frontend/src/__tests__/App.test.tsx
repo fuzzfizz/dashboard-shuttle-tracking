@@ -35,6 +35,23 @@ describe('App Integration', () => {
     expect(queryByText(/Map Provider Lab/i)).toBeNull();
   });
 
+  it('shows no recent telemetry when the stream is open but the fleet is silent', () => {
+    vi.spyOn(shuttleHook, 'useShuttleTelemetry').mockReturnValue({
+      status: 'connected',
+      vehicles: {},
+      lastSeenMap: { 'shuttle-01': Date.now() - 60000 },
+      selectedVehicleId: null,
+      setSelectedVehicleId: vi.fn(),
+      telemetry: null,
+      lastSeen: null,
+      now: Date.now(),
+    });
+
+    render(<App />);
+    expect(screen.getByTitle('No recent telemetry')).toBeInTheDocument();
+    expect(screen.queryByTitle('Live')).toBeNull();
+  });
+
   it('renders MapProviderTestLab when URL hash is #map-test', async () => {
     window.history.pushState({}, '', '/#map-test');
     const { findByText } = render(<App />);

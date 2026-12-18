@@ -26,7 +26,7 @@ function OperationalDashboard() {
     selectedVehicleId,
     setSelectedVehicleId,
     now,
-  } = useShuttleTelemetry();
+  } = useShuttleTelemetry({ streamUrl: import.meta.env.VITE_TELEMETRY_STREAM_URL || '/api/telemetry/stream' });
 
   const { dailyMetrics, past7DayRecords, hourlyDistanceMap } = useDailyMetrics(vehicles);
   const { vehicleLabels, resolveVehicleLabel } = useVehicleRegistry();
@@ -98,6 +98,9 @@ function OperationalDashboard() {
   }, [isMapFullscreen]);
 
   const fleetStats = calculateFleetStats(vehicles, lastSeenMap, now);
+  const connectionLabel = status === 'connected'
+    ? (fleetStats.onlineVehicles > 0 ? 'Live' : 'No recent telemetry')
+    : status;
   const lastSeenValues = Object.values(lastSeenMap);
   const latestFleetHeartbeat =
     lastSeenValues.length > 0 ? Math.max(...lastSeenValues) : null;
@@ -119,9 +122,10 @@ function OperationalDashboard() {
 
   const getConnectionDot = (s: string) => {
     switch (s) {
-      case 'connected':
+      case 'Live':
         return 'bg-emerald-500';
       case 'connecting':
+      case 'No recent telemetry':
         return 'bg-amber-500';
       case 'disconnected':
       case 'error':
@@ -150,11 +154,13 @@ function OperationalDashboard() {
           <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             {/* Connection status badge */}
             <div
-              title={status === 'connected' ? 'Live' : status}
+              role="status"
+              aria-label={connectionLabel}
+              title={connectionLabel}
               className="flex items-center gap-1.5 px-2 sm:px-3 lg:px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 text-xs lg:text-sm font-medium text-slate-700 dark:text-slate-300 min-h-[34px] sm:min-h-[38px] lg:min-h-[42px]"
             >
-              <span className={`w-2 h-2 rounded-full shrink-0 ${getConnectionDot(status)}`} />
-              <span className="capitalize hidden sm:inline">{status === 'connected' ? 'Live' : status}</span>
+              <span className={`w-2 h-2 rounded-full shrink-0 ${getConnectionDot(connectionLabel)}`} />
+              <span className="capitalize hidden sm:inline">{connectionLabel}</span>
             </div>
           </div>
         </header>
