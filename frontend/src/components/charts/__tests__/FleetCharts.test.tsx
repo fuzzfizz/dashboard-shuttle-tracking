@@ -30,6 +30,21 @@ describe('Fleet Sub-Charts', () => {
     expect(container.querySelector('path')).toBeInTheDocument();
   });
 
+  it('shows a chart gap for a missing date and keeps a measured zero on the baseline', () => {
+    const points = [
+      { date: '2026-11-03', dayLabel: 'Tue 3', totalDistanceKm: 12, isToday: false },
+      { date: '2026-11-04', dayLabel: 'Wed 4', totalDistanceKm: null, isToday: false },
+      { date: '2026-11-05', dayLabel: 'Today', totalDistanceKm: 0, isToday: true },
+    ];
+    const { container } = render(<Trend7DayChart points={points} />);
+    const gap = screen.getByLabelText('Wed 4: ไม่มีข้อมูล');
+    expect(gap.tagName).toBe('text');
+    expect(screen.getByLabelText('Today: 0.0 km').tagName).toBe('circle');
+    expect(container.querySelector('path[stroke="#10b981"]')?.getAttribute('d')).toMatch(/^M [^L]+ M [^L]+$/);
+    fireEvent.focus(gap.parentElement!);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('ไม่มีข้อมูล');
+  });
+
   it('displays interactive guideline and tooltip badge when hovered on Trend7DayChart', () => {
     const points = [
       { date: '2026-11-04', dayLabel: 'พฤ. 4', totalDistanceKm: 45.2, isToday: false },

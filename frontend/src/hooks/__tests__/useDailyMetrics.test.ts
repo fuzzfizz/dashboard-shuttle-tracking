@@ -4,7 +4,7 @@ import { useDailyMetrics } from '../useDailyMetrics';
 import { FleetMap } from '../../types/telemetry';
 import * as supabaseClientModule from '../../services/supabaseClient';
 import * as historicalTelemetryService from '../../services/historicalTelemetryService';
-import { getBangkokHour } from '../../services/historicalDateUtils';
+import { getBangkokDate, getBangkokHour } from '../../services/historicalDateUtils';
 
 describe('useDailyMetrics', () => {
   beforeEach(() => {
@@ -167,7 +167,7 @@ describe('useDailyMetrics', () => {
         data: [
           {
             vehicle_id: 'shuttle-01',
-            date: new Date().toISOString().split('T')[0],
+            date: getBangkokDate(),
             total_distance_km: 15.5,
             max_speed_kmh: 55.0,
             avg_speed_kmh: 30.0,
@@ -317,7 +317,7 @@ describe('useDailyMetrics', () => {
           data: [
             {
               vehicle_id: 'shuttle-01',
-              date: '2026-11-01',
+              date: getBangkokDate(),
               total_distance_km: 7.5,
               max_speed_kmh: 40,
               avg_speed_kmh: 22,
@@ -373,6 +373,26 @@ describe('useDailyMetrics', () => {
 
     expect(result.current.dailyMetrics['CAR001']?.total_distance_km).toBe(12.45);
     expect(result.current.hourlyDistanceMap['CAR001']).toEqual({ 10: 5.25 });
+  });
+
+  it('clears today’s hourly view at Bangkok midnight even if the latest snapshot is from yesterday', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-18T16:59:59Z'));
+      const fleet = { CAR001: {
+        vehicle_id: 'CAR001', lat: 18.79, lng: 98.95, speed: 20,
+        timestamp: Date.now(), daily_distance_km: 12.45, hourly_distance_km: { 23: 12.45 },
+      } };
+      const { result, rerender } = renderHook(() => useDailyMetrics(fleet));
+      expect(result.current.hourlyDistanceMap.CAR001).toEqual({ 23: 12.45 });
+
+      vi.setSystemTime(new Date('2026-12-18T17:00:01Z'));
+      rerender();
+      expect(result.current.hourlyDistanceMap).toEqual({});
+      expect(result.current.dailyMetrics).toEqual({});
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('accumulates live telemetry movement into hourlyDistanceMap for the current Bangkok hour', () => {

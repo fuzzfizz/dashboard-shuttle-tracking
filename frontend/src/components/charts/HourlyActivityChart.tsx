@@ -1,4 +1,5 @@
 import React from 'react';
+import { distancePaths } from './distancePaths';
 import { Clock } from 'lucide-react';
 import { HourlyActivityPoint } from '../../services/analyticsCalculator';
 
@@ -13,15 +14,18 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
   selectedVehicleId,
   vehicleLabel,
 }) => {
-  if (hours.length === 0) {
+  const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
+  const svgRef = React.useRef<SVGSVGElement | null>(null);
+
+  if (!hours.some((point) => point.distanceKm !== null)) {
     return (
       <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs font-sans">
-        No hourly activity data available
+        ไม่มีข้อมูลระยะทางรายชั่วโมง
       </div>
     );
   }
 
-  const actualMaxDist = Math.max(...hours.map((h) => h.distanceKm), 0);
+  const actualMaxDist = Math.max(...hours.map((h) => h.distanceKm ?? 0), 0);
   const scaleMax = Math.max(actualMaxDist, 1);
   const chartWidth = 500;
   const chartHeight = 180;
@@ -34,29 +38,16 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
 
   const coords = hours.map((h, idx) => {
     const x = paddingX + (idx / Math.max(hours.length - 1, 1)) * innerWidth;
-    const y = paddingTop + innerHeight - (h.distanceKm / scaleMax) * innerHeight;
+    const y = h.distanceKm === null ? null : paddingTop + innerHeight - (h.distanceKm / scaleMax) * innerHeight;
     return { x, y, h };
   });
 
-  const linePath = coords.reduce(
-    (acc, curr, idx) => (idx === 0 ? `M ${curr.x} ${curr.y}` : `${acc} L ${curr.x} ${curr.y}`),
-    ''
-  );
-
-  const areaPath = `
-    ${linePath}
-    L ${coords[coords.length - 1].x} ${paddingTop + innerHeight}
-    L ${coords[0].x} ${paddingTop + innerHeight}
-    Z
-  `;
+  const { linePath, areaPath } = distancePaths(coords, paddingTop + innerHeight);
 
   const isVehicleSpecific = Boolean(selectedVehicleId && selectedVehicleId !== 'all');
   const subtitleLabel = isVehicleSpecific
     ? `Hourly Activity for ${vehicleLabel || selectedVehicleId}`
     : 'Fleet Hourly Activity';
-
-  const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
-  const svgRef = React.useRef<SVGSVGElement | null>(null);
 
   const handlePointerMove = (
     e: React.PointerEvent<SVGSVGElement> | React.TouchEvent<SVGSVGElement>
@@ -141,7 +132,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
                   textAnchor="end"
                   className="text-[11px] font-mono fill-slate-400 dark:fill-slate-500"
                 >
-                  {(scaleMax * pct).toFixed(1)}k
+                  {(scaleMax * pct).toLocaleString('en', { maximumFractionDigits: 1 })}
                 </text>
               </g>
             );
@@ -166,14 +157,18 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
             const shouldShowLabel = hours.length <= 8 || idx % 2 === 0 || idx === coords.length - 1;
 
             return (
-              <g key={h.hour}>
+              <g key={h.hour} tabIndex={0} onFocus={() => setHoveredIdx(idx)} onBlur={handlePointerLeave}>
+                {y === null ? (
+                  <text x={x} y={chartHeight - 20} textAnchor="middle" className="fill-slate-500" aria-label={`${h.hourLabel}: ไม่มีข้อมูล`}>–</text>
+                ) : (
                 <circle
                   cx={x}
                   cy={y}
                   r={3}
-                  aria-label={`${h.hourLabel}: ${h.distanceKm.toFixed(1)} km`}
+                  aria-label={`${h.hourLabel}: ${h.distanceKm?.toFixed(1)} km`}
                   className="fill-white dark:fill-slate-900 stroke-emerald-500 stroke-2"
                 />
+                )}
                 {shouldShowLabel && (
                   <text
                     x={x}
@@ -205,7 +200,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
           )}
 
           {/* Active Point Halo */}
-          {activeCoord && (
+          {activeCoord && activeCoord.y !== null && (
             <g className="pointer-events-none" aria-hidden="true">
               <circle
                 cx={activeCoord.x}
@@ -231,7 +226,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
             role="tooltip"
             style={{
               left: `${(activeCoord.x / chartWidth) * 100}%`,
-              top: `${Math.max(10, (activeCoord.y / chartHeight) * 100 - 18)}%`,
+              top: `${Math.max(10, ((activeCoord.y ?? paddingTop + innerHeight) / chartHeight) * 100 - 18)}%`,
               transform: 'translate(-50%, -100%)',
             }}
             className="absolute pointer-events-none z-30 flex flex-col items-center bg-slate-900/95 dark:bg-slate-950/95 text-white border border-slate-700/60 rounded-xl px-3 py-1.5 shadow-xl transition-transform duration-75 backdrop-blur-xs min-w-[95px]"
@@ -241,7 +236,7 @@ export const HourlyActivityChart: React.FC<HourlyActivityChartProps> = ({
               <span>{activeCoord.h.hourLabel}</span>
             </div>
             <div className="text-sm font-bold font-mono text-emerald-400 mt-0.5">
-              {activeCoord.h.distanceKm.toFixed(1)} <span className="text-xs font-normal text-slate-300">km</span>
+              {activeCoord.h.distanceKm === null ? 'ไม่มีข้อมูล' : activeCoord.h.distanceKm.toFixed(1) + ' km'}
             </div>
           </div>
         )}

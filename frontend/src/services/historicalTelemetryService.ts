@@ -1,5 +1,5 @@
 import { getSupabaseClient } from './supabaseClient';
-import { getBangkokDate } from './historicalDateUtils';
+import { getAnalyticsDateRange } from './historicalDateUtils';
 import { DailyRecordItem } from './analyticsCalculator';
 import { fetchVehicleLabels, getVehicleDisplayName } from './vehicleRegistryService';
 
@@ -91,20 +91,8 @@ export async function fetchTimeframeVehicleMetrics(
   timeframe: 'week' | 'month' | 'year',
   referenceDate: Date = new Date()
 ): Promise<DailyRecordItem[]> {
-  const todayDateStr = getBangkokDate(referenceDate);
-  const [year, month, day] = todayDateStr.split('-').map(Number);
-  const startDate = new Date(Date.UTC(year, month - 1, day));
-
-  if (timeframe === 'week') {
-    startDate.setUTCDate(startDate.getUTCDate() - 6);
-  } else if (timeframe === 'month') {
-    startDate.setUTCDate(startDate.getUTCDate() - 29);
-  } else if (timeframe === 'year') {
-    startDate.setUTCDate(startDate.getUTCDate() - 364);
-  }
-
-  const startDateStr = startDate.toISOString().slice(0, 10);
-  return fetchHistoricalMetricsRange(startDateStr, todayDateStr);
+  const { start, end } = getAnalyticsDateRange(timeframe, referenceDate);
+  return fetchHistoricalMetricsRange(start, end);
 }
 
 export async function fetch7DayVehicleMetrics(

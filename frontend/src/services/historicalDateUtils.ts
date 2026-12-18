@@ -161,4 +161,14 @@ export function shiftBangkokDate(
   return result;
 }
 
+export function getAnalyticsDateRange(timeframe: 'today' | 'week' | 'month' | 'year', referenceDate: Date) {
+  const end = getBangkokDate(referenceDate);
+  if (timeframe === 'year') {
+    const [year, month] = end.split('-').map(Number);
+    return { start: new Date(Date.UTC(year, month - 12, 1)).toISOString().slice(0, 10), end };
+  }
+  const daysBack = timeframe === 'week' ? 6 : timeframe === 'month' ? 29 : 0;
+  return { start: shiftBangkokDate(end, -daysBack), end };
+}
+
 

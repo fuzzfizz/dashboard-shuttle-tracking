@@ -239,7 +239,7 @@ describe('historicalTelemetryService', () => {
       expect(mockQueryBuilder.lte).toHaveBeenCalledWith('date', '2026-11-06');
     });
 
-    it('computes correct 364-days prior date for "year" timeframe', async () => {
+    it('starts the year window on the first day of the oldest displayed month', async () => {
       const mockQueryBuilder = {
         select: vi.fn().mockReturnThis(),
         gte: vi.fn().mockReturnThis(),
@@ -255,8 +255,7 @@ describe('historicalTelemetryService', () => {
       const refDate = new Date('2026-11-06T08:00:00.000Z');
       await fetchTimeframeVehicleMetrics('year', refDate);
 
-      // 2026-11-06 minus 364 days is 2025-11-07
-      expect(mockQueryBuilder.gte).toHaveBeenCalledWith('date', '2025-11-07');
+      expect(mockQueryBuilder.gte).toHaveBeenCalledWith('date', '2025-12-01');
       expect(mockQueryBuilder.lte).toHaveBeenCalledWith('date', '2026-11-06');
     });
 

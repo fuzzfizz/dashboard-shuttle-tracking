@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { FleetMap } from '../types/telemetry';
 import { DailyMetricsMap } from '../types/metrics';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabaseClient';
@@ -9,23 +9,25 @@ import { fetch7DayVehicleMetrics } from '../services/historicalTelemetryService'
 
 export { getBangkokDate };
 
+type HourlyDistanceMap = Record<string, Record<number, number>>;
+const EMPTY_HOURLY_MAP: HourlyDistanceMap = {};
+
 function normalizeHourlyMap(raw: unknown): Record<number, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const map: Record<number, number> = {};
   for (const [hStr, distVal] of Object.entries(raw as Record<string, unknown>)) {
     const h = Number(hStr);
-    const dist = Number(distVal);
-    if (Number.isInteger(h) && h >= 0 && h <= 23 && Number.isFinite(dist) && dist > 0) {
-      map[h] = Math.round(dist * 100) / 100;
+    if (Number.isInteger(h) && h >= 0 && h <= 23 && typeof distVal === 'number' && Number.isFinite(distVal) && distVal >= 0) {
+      map[h] = Math.round(distVal * 100) / 100;
     }
   }
   return map;
 }
 
 export function useDailyMetrics(vehicles: FleetMap) {
-  const [dailyMetrics, setDailyMetrics] = useState<DailyMetricsMap>({});
+  const [dailyRecords, setDailyMetrics] = useState<DailyMetricsMap>({});
   const [past7DayRecords, setPast7DayRecords] = useState<DailyRecordItem[]>([]);
-  const [hourlyDistanceMap, setHourlyDistanceMap] = useState<Record<string, Record<number, number>>>({});
+  const [hourlyRecords, setHourlyRecords] = useState<{ date: string; distances: HourlyDistanceMap }>();
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // In-memory tracking of previous coordinate and active seconds per vehicle (for direct-MQTT fallback)
@@ -41,6 +43,12 @@ export function useDailyMetrics(vehicles: FleetMap) {
   }, []);
 
   const todayStr = getBangkokDate();
+  const currentDateRef = useRef(todayStr);
+  currentDateRef.current = todayStr;
+  const dailyMetrics = useMemo(() => Object.fromEntries(
+    Object.entries(dailyRecords).filter(([, metric]) => metric.date === todayStr)
+  ), [dailyRecords, todayStr]);
+  const hourlyDistanceMap = hourlyRecords?.date === todayStr ? hourlyRecords.distances : EMPTY_HOURLY_MAP;
 
   // Fetch metrics (including hourly_distance_km JSONB) from Supabase if configured
   const fetchSupabaseMetrics = useCallback(async () => {
@@ -57,6 +65,7 @@ export function useDailyMetrics(vehicles: FleetMap) {
           .eq('date', todayStr),
         fetch7DayVehicleMetrics(),
       ]);
+      if (!isMountedRef.current || currentDateRef.current !== todayStr) return;
 
       if (metricsResult.status === 'fulfilled') {
         const { data, error } = metricsResult.value;
@@ -65,7 +74,8 @@ export function useDailyMetrics(vehicles: FleetMap) {
             const next: DailyMetricsMap = { ...prev };
             for (const row of data) {
               const vId = row.vehicle_id;
-              const existing = prev[vId];
+              const existing = prev[vId]?.date === todayStr ? prev[vId] : undefined;
+              if (row.date !== todayStr) continue;
               const remoteDistance = Math.round((Number(row.total_distance_km) || 0) * 100) / 100;
               const remoteMaxSpeed = Number(row.max_speed_kmh) || 0;
               const remoteActiveMinutes = Number(row.active_minutes) || 0;
@@ -90,9 +100,10 @@ export function useDailyMetrics(vehicles: FleetMap) {
             return next;
           });
 
-          setHourlyDistanceMap((prev) => {
-            const next: Record<string, Record<number, number>> = { ...prev };
+          setHourlyRecords((prev) => {
+            const next = prev?.date === todayStr ? { ...prev.distances } : {};
             for (const row of data) {
+              if (row.date !== todayStr) continue;
               const vId = row.vehicle_id;
               const remoteHourly = normalizeHourlyMap(row.hourly_distance_km);
               if (Object.keys(remoteHourly).length === 0) continue;
@@ -103,7 +114,7 @@ export function useDailyMetrics(vehicles: FleetMap) {
                 next[vId][h] = Math.max(next[vId][h] || 0, dist);
               }
             }
-            return next;
+            return { date: todayStr, distances: next };
           });
         }
       } else {
@@ -116,7 +127,7 @@ export function useDailyMetrics(vehicles: FleetMap) {
     } catch (err) {
       console.warn('Supabase daily metrics query error:', err);
     } finally {
-      if (isMountedRef.current) {
+      if (isMountedRef.current && currentDateRef.current === todayStr) {
         setIsLoading(false);
       }
     }
@@ -147,6 +158,7 @@ export function useDailyMetrics(vehicles: FleetMap) {
         vehicle;
 
       if (typeof daily_distance_km === 'number' && Number.isFinite(daily_distance_km)) {
+        if (getBangkokDate(new Date(timestamp)) !== todayStr || (gps_fix === false && daily_distance_km === 0)) continue;
         relayUpdates[vehicle_id] = {
           totalDistanceKm: Math.round(daily_distance_km * 100) / 100,
           speed: Math.round(speed * 10) / 10,
@@ -260,8 +272,8 @@ export function useDailyMetrics(vehicles: FleetMap) {
       Object.keys(fallbackHourlyUpdates).length > 0
     ) {
       const currBangkokHour = getBangkokHour(new Date());
-      setHourlyDistanceMap((prev) => {
-        const next: Record<string, Record<number, number>> = { ...prev };
+      setHourlyRecords((prev) => {
+        const next = prev?.date === todayStr ? { ...prev.distances } : {};
 
         for (const [vehicleId, { hourlyMap }] of Object.entries(relayUpdates)) {
           if (!hourlyMap) continue;
@@ -280,7 +292,7 @@ export function useDailyMetrics(vehicles: FleetMap) {
           next[vehicleId] = vehicleHours;
         }
 
-        return next;
+        return { date: todayStr, distances: next };
       });
     }
   }, [vehicles, todayStr]);
